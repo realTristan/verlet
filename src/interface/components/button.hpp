@@ -38,21 +38,8 @@ public:
     // Draw the button
     void draw(sf::RenderWindow *window)
     {
-        // Create the button shape
-        sf::RectangleShape button(sf::Vector2f(this->width, this->height));
-        button.setPosition(sf::Vector2f(this->position.x, this->position.y));
-        button.setFillColor(Colors::to_sf(this->color));
-
-        // Create the button text, in the center of the button
-        sf::Text text(this->text, Text::get_font(), 12);
-        text.setFillColor(Colors::to_sf(BLACK));
-        sf::FloatRect bounds = text.getLocalBounds();
-        text.setPosition((int)(this->position.x + (this->width - bounds.width) / 2.0f - bounds.left),
-                         (int)(this->position.y + (this->height - bounds.height) / 2.0f - bounds.top));
-
-        // Draw the button shape and text
-        window->draw(button);
-        window->draw(text);
+        window->draw(this->create_shape());
+        window->draw(this->create_label());
     }
 
     // Set the text
@@ -65,17 +52,50 @@ public:
     // long the mouse is held down, so call it exactly once per frame
     bool is_clicked(sf::RenderWindow *window)
     {
-        sf::Vector2i mouse_position = sf::Mouse::getPosition(*window);
-        sf::Vector2f button_position = sf::Vector2f(this->position.x, this->position.y);
-        sf::Vector2f button_size = sf::Vector2f(this->width, this->height);
-        sf::FloatRect button_rect = sf::FloatRect(button_position, button_size);
-
         // Only count the frame that the mouse went down in
         bool mouse_down = sf::Mouse::isButtonPressed(sf::Mouse::Left);
         bool just_pressed = mouse_down && !this->mouse_was_down;
         this->mouse_was_down = mouse_down;
 
-        return just_pressed && button_rect.contains(mouse_position.x, mouse_position.y);
+        return just_pressed && this->is_hovered(window);
+    }
+
+private:
+    static constexpr int FONT_SIZE = 12;
+
+    // Check if the mouse is over the button
+    bool is_hovered(sf::RenderWindow *window)
+    {
+        sf::Vector2i mouse_position = sf::Mouse::getPosition(*window);
+        sf::Vector2f button_position = sf::Vector2f(this->position.x, this->position.y);
+        sf::Vector2f button_size = sf::Vector2f(this->width, this->height);
+        sf::FloatRect button_rect = sf::FloatRect(button_position, button_size);
+
+        return button_rect.contains(mouse_position.x, mouse_position.y);
+    }
+
+    sf::RectangleShape create_shape()
+    {
+        sf::RectangleShape shape(sf::Vector2f(this->width, this->height));
+        shape.setPosition(sf::Vector2f(this->position.x, this->position.y));
+        shape.setFillColor(Colors::to_sf(this->color));
+
+        return shape;
+    }
+
+    // Create the text, in the center of the button
+    sf::Text create_label()
+    {
+        sf::Text label(this->text, Text::get_font(), FONT_SIZE);
+        label.setFillColor(Colors::to_sf(BLACK));
+
+        // Round down to whole pixels, so that the text isn't blurry
+        sf::FloatRect bounds = label.getLocalBounds();
+        int x = this->position.x + (this->width - bounds.width) / 2.0f - bounds.left;
+        int y = this->position.y + (this->height - bounds.height) / 2.0f - bounds.top;
+        label.setPosition(x, y);
+
+        return label;
     }
 };
 

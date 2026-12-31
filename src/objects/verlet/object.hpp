@@ -6,13 +6,13 @@
 #include <utils/time.h>
 #include <algorithm>
 
-// The longest time step (in seconds). Without a limit, dragging the window or
-// a slow frame would shoot every object through the colliders.
-#define MAX_TIME_STEP 0.05f
-
 class VerletObject
 {
 public:
+    // The longest time step (in seconds). Without a limit, dragging the window or a slow
+    // frame would shoot every object through the colliders
+    static constexpr float MAX_TIME_STEP = 0.05f;
+
     Vec2D<float> current_position;
     Vec2D<float> prev_position;
     Vec2D<float> acceleration;
@@ -87,10 +87,10 @@ public:
     {
         // Get the time difference (delta time)
         double now = Time::now();
-        float dt = std::min((float)(now - this->start_time), MAX_TIME_STEP);
+        float elapsed = now - this->start_time;
         this->start_time = now;
 
-        this->update_position(dt);
+        this->update_position(std::min(elapsed, MAX_TIME_STEP));
     }
 
     // Update the object's position using a fixed time step

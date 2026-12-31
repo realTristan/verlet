@@ -43,40 +43,16 @@ public:
     // Draw the list of buttons
     void draw(sf::RenderWindow *window, Items items)
     {
-        int i = 0;
+        int index = 0;
 
         for (T item : items)
         {
-            // Get the button position
-            Vec2D<float> position =
-                Vec2D<float>(this->position.x, this->position.y + i * this->button_height);
-
-            // Create the button, or reuse the one from the last frame
-            std::string text = std::to_string(item);
-
-            if (i < (int)this->buttons.size())
-            {
-                this->buttons[i]->set_text(text);
-            }
-            else
-            {
-                this->buttons.push_back(
-                    new Button(text, position, this->button_width, this->button_height, this->button_color));
-            }
-
-            // Draw the button
-            this->buttons[i]->draw(window);
-
-            // Increment the index
-            i++;
+            this->update_button(index, std::to_string(item));
+            this->buttons[index]->draw(window);
+            index++;
         }
 
-        // Delete the buttons of the items that were removed
-        while ((int)this->buttons.size() > i)
-        {
-            delete this->buttons.back();
-            this->buttons.pop_back();
-        }
+        this->delete_buttons_after(index);
     }
 
     // Get the items of the buttons that are clicked
@@ -100,19 +76,48 @@ public:
     std::vector<int> get_clicked_indices(sf::RenderWindow *window)
     {
         std::vector<int> clicked_indices;
-        int i = 0;
 
-        for (Button *button : this->buttons)
+        for (size_t i = 0; i < this->buttons.size(); i++)
         {
-            if (button->is_clicked(window))
+            if (this->buttons[i]->is_clicked(window))
             {
                 clicked_indices.push_back(i);
             }
-
-            i++;
         }
 
         return clicked_indices;
+    }
+
+private:
+    // Set the text of a button. The buttons from the last frame are reused
+    void update_button(int index, std::string text)
+    {
+        if (index < (int)this->buttons.size())
+        {
+            this->buttons[index]->set_text(text);
+        }
+        else
+        {
+            this->buttons.push_back(this->create_button(index, text));
+        }
+    }
+
+    Button *create_button(int index, std::string text)
+    {
+        float y = this->position.y + index * this->button_height;
+        Vec2D<float> position = Vec2D<float>(this->position.x, y);
+
+        return new Button(text, position, this->button_width, this->button_height, this->button_color);
+    }
+
+    // Delete the buttons of the items that were removed
+    void delete_buttons_after(int count)
+    {
+        while ((int)this->buttons.size() > count)
+        {
+            delete this->buttons.back();
+            this->buttons.pop_back();
+        }
     }
 };
 

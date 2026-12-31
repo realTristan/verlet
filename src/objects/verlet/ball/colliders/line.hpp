@@ -24,61 +24,32 @@ public:
     // Apply the Collider
     void apply(VerletBall *ball)
     {
-        // Get the direction of the line, going from left to right
-        Vec2D<float> direction = this->end - this->start;
-        float line_length = direction.magnitude();
-
-        if (line_length == 0.0f)
+        // A line without a length can't be touched
+        if (this->start.x == this->end.x && this->start.y == this->end.y)
         {
             return;
         }
 
-        direction /= line_length;
-
-        if (direction.x < 0.0f)
-        {
-            direction *= -1.0f;
-        }
+        Vec2D<float> direction = this->get_direction();
+        Vec2D<float> normal = Vec2D<float>(direction.y, -direction.x);
 
         // The distance to the line, before and after the ball moved. It's positive
         // above the line and negative below it
-        Vec2D<float> normal = Vec2D<float>(direction.y, -direction.x);
         float prev_distance = this->dot(ball->prev_position - this->start, normal);
         float distance = this->dot(ball->current_position - this->start, normal);
 
-        // Keep the ball on the side that it came from. The line is drawn upwards, so
-        // its width only matters above it
+        // Keep the ball on the side that it came from
         bool above = prev_distance >= 0.0f;
-        float target = above ? ball->radius + this->width : -ball->radius;
+        float limit = this->get_limit(ball, above);
+        bool is_far_enough = above ? distance >= limit : distance <= limit;
 
-        if (above ? distance >= target : distance <= target)
-        {
-            return;
-        }
-
-        // Get the point where the ball reached the line. A fast ball can already be on
-        // the other side of it
-        Vec2D<float> point = ball->current_position;
-
-        if ((distance >= 0.0f) != above)
-        {
-            float t = prev_distance / (prev_distance - distance);
-            point = ball->prev_position + (ball->current_position - ball->prev_position) * t;
-        }
-
-        // If the ball is past the line's bounds
-        float start_along = this->dot(this->start, direction);
-        float end_along = this->dot(this->end, direction);
-        float along = this->dot(point, direction);
-
-        if (along < fmin(start_along, end_along) - ball->radius ||
-            along > fmax(start_along, end_along) + ball->radius)
+        if (is_far_enough || !this->is_next_to_line(ball, direction, prev_distance, distance))
         {
             return;
         }
 
         // Move the ball back onto the line, then push it down the slope
-        ball->current_position += normal * (target - distance);
+        ball->current_position += normal * (limit - distance);
 
         if (above && direction.x > 0.0f)
         {
@@ -90,6 +61,53 @@ private:
     static float dot(const Vec2D<float> &a, const Vec2D<float> &b)
     {
         return a.x * b.x + a.y * b.y;
+    }
+
+    // Get the direction of the line, going from left to right
+    Vec2D<float> get_direction()
+    {
+        Vec2D<float> offset = this->end - this->start;
+        Vec2D<float> direction = offset / offset.magnitude();
+
+        return direction.x < 0.0f ? direction * -1.0f : direction;
+    }
+
+    // Get how close to the line a ball can be. The line is drawn upwards, so its width
+    // only matters above it
+    float get_limit(VerletBall *ball, bool above)
+    {
+        return above ? ball->radius + this->width : -ball->radius;
+    }
+
+    // Get the point where the ball reached the line
+    Vec2D<float> get_contact_point(VerletBall *ball, float prev_distance, float distance)
+    {
+        bool went_through = (distance >= 0.0f) != (prev_distance >= 0.0f);
+
+        if (!went_through)
+        {
+            return ball->current_position;
+        }
+
+        // The ball is so fast that it's already on the other side, so go back to the line
+        Vec2D<float> movement = ball->current_position - ball->prev_position;
+        float progress = prev_distance / (prev_distance - distance);
+
+        return ball->prev_position + movement * progress;
+    }
+
+    // Check if the ball reached the line itself, instead of going past one of its ends
+    bool is_next_to_line(VerletBall *ball, Vec2D<float> direction, float prev_distance, float distance)
+    {
+        Vec2D<float> point = this->get_contact_point(ball, prev_distance, distance);
+        float along = this->dot(point, direction);
+        float start_along = this->dot(this->start, direction);
+        float end_along = this->dot(this->end, direction);
+
+        float min_along = fmin(start_along, end_along) - ball->radius;
+        float max_along = fmax(start_along, end_along) + ball->radius;
+
+        return along >= min_along && along <= max_along;
     }
 };
 

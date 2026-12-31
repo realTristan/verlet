@@ -64,30 +64,19 @@ public:
             return false;
         }
 
-        // Calculate the distance between the balls
-        Vec2D<float> dist = this->current_position - other_ball->current_position;
-
         // Most balls don't touch, so compare the squares before using sqrt
-        float rad_sum = this->radius + other_ball->radius;
-        float squared = dist.x * dist.x + dist.y * dist.y;
+        Vec2D<float> offset = this->current_position - other_ball->current_position;
+        float touching_distance = this->radius + other_ball->radius;
+        float squared_distance = offset.x * offset.x + offset.y * offset.y;
 
-        if (squared < rad_sum * rad_sum)
+        if (squared_distance >= touching_distance * touching_distance)
         {
-            // Get the direction to push the balls in. If they are on the exact same
-            // spot there is no direction, so push them apart sideways
-            float magnitude = sqrt(squared);
-            Vec2D<float> overlap = magnitude > 0.0f ? dist / magnitude : Vec2D<float>(1.0f, 0.0f);
-
-            // Update this balls position (move it to the side)
-            this->current_position += overlap * 0.5f * (rad_sum - magnitude);
-
-            // Update the other ball's position (move it to the opposite side)
-            other_ball->current_position -= overlap * 0.5f * (rad_sum - magnitude);
-
-            return true;
+            return false;
         }
 
-        return false;
+        this->push_apart(other_ball, offset, sqrt(squared_distance), touching_distance);
+
+        return true;
     }
 
     // Check if the ball is colliding with other balls
@@ -95,7 +84,6 @@ public:
     {
         for (VerletBall *other_ball : *balls)
         {
-            // Handle the collision with the other ball
             this->handle_collision(other_ball);
         }
     }
@@ -104,16 +92,14 @@ public:
     // substeps, then draw the ball once per frame
     void step(std::vector<VerletBall *> *balls)
     {
-        this->accelerate(GRAVITY);
-        this->update_position();
+        this->fall();
         this->collisions(balls);
     }
 
     // Same as step, but only checks the balls in the surrounding grid cells
     void step_with_grid(Grid<VerletBall> *grid)
     {
-        this->accelerate(GRAVITY);
-        this->update_position();
+        this->fall();
         grid->put(this);
         grid->find_collisions(this);
     }
@@ -130,6 +116,27 @@ public:
     {
         this->step_with_grid(grid);
         this->draw(window);
+    }
+
+private:
+    // Move the ball by its velocity and gravity
+    void fall()
+    {
+        this->accelerate(GRAVITY);
+        this->update_position();
+    }
+
+    // Move two overlapping balls away from each other, until they only just touch
+    void push_apart(VerletBall *other_ball, Vec2D<float> offset, float distance, float touching_distance)
+    {
+        // If the balls are on the exact same spot there is no direction to push them in, so
+        // push them apart sideways
+        Vec2D<float> direction = distance > 0.0f ? offset / distance : Vec2D<float>(1.0f, 0.0f);
+        float overlap = touching_distance - distance;
+
+        // Each ball moves half of the way
+        this->current_position += direction * 0.5f * overlap;
+        other_ball->current_position -= direction * 0.5f * overlap;
     }
 };
 

@@ -51,6 +51,17 @@ public:
         this->objects.erase(this->objects.begin() + index);
     }
 
+    // Remove an object from the cell
+    void remove(T *obj)
+    {
+        auto position = std::find(this->objects.begin(), this->objects.end(), obj);
+
+        if (position != this->objects.end())
+        {
+            this->objects.erase(position);
+        }
+    }
+
     // Set the objects
     void set(std::vector<T *> objects)
     {
@@ -81,9 +92,8 @@ public:
         this->height = height;
         this->cell_size = std::max(cell_size, 1);
 
-        // Round up so that the right and bottom edges are covered too
-        this->columns = std::max((width + this->cell_size - 1) / this->cell_size, 1);
-        this->rows = std::max((height + this->cell_size - 1) / this->cell_size, 1);
+        this->columns = this->count_cells(width);
+        this->rows = this->count_cells(height);
         this->reset();
     }
 
@@ -115,14 +125,7 @@ public:
 
         if (cell != nullptr)
         {
-            for (int i = 0; i < cell->size(); i++)
-            {
-                if (cell->at(i) == obj)
-                {
-                    cell->erase(i);
-                    break;
-                }
-            }
+            cell->remove(obj);
         }
 
         // Set the object's grid cell to null
@@ -137,7 +140,7 @@ public:
             return nullptr;
         }
 
-        return this->grid[(y / this->cell_size) * this->columns + x / this->cell_size];
+        return this->get_cell(x / this->cell_size, y / this->cell_size);
     }
 
     // Get the cell that an object belongs in. Objects that are off the grid belong in
@@ -183,14 +186,20 @@ public:
             return;
         }
 
-        int x = cell->index % this->columns;
-        int y = cell->index / this->columns;
+        int column = cell->index % this->columns;
+        int row = cell->index / this->columns;
 
-        for (int row = std::max(y - 1, 0); row <= std::min(y + 1, this->rows - 1); row++)
+        // Stay inside of the grid
+        int first_row = std::max(row - 1, 0);
+        int last_row = std::min(row + 1, this->rows - 1);
+        int first_column = std::max(column - 1, 0);
+        int last_column = std::min(column + 1, this->columns - 1);
+
+        for (int y = first_row; y <= last_row; y++)
         {
-            for (int column = std::max(x - 1, 0); column <= std::min(x + 1, this->columns - 1); column++)
+            for (int x = first_column; x <= last_column; x++)
             {
-                function(this->grid[row * this->columns + column]);
+                function(this->get_cell(x, y));
             }
         }
     }
@@ -198,37 +207,24 @@ public:
     // Find all the collisions for each object in a cell
     void find_collisions(Cell<T> *current_cell)
     {
-        this->for_each_neighbor(current_cell,
-                                [this, current_cell](Cell<T> *other_cell)
+        auto check_cell = [this, current_cell](Cell<T> *other_cell)
         {
             this->check_collisions(current_cell, other_cell);
-        });
+        };
+
+        this->for_each_neighbor(current_cell, check_cell);
     }
 
     // Find all the collisions for a single object
     void find_collisions(T *obj)
     {
-        this->moved.clear();
-        this->for_each_neighbor(obj->get_grid_cell(),
-                                [this, obj](Cell<T> *other_cell)
+        auto collide = [this, obj](Cell<T> *cell)
         {
-            for (T *other : other_cell->objects)
-            {
-                // Wait before moving the other object, since its cell is being
-                // iterated
-                if (obj->handle_collision(other) && this->get_nearest(other) != other_cell)
-                {
-                    this->moved.push_back(other);
-                }
-            }
-        });
+            this->collide_with_cell(obj, cell);
+        };
 
-        // Update the cells
-        for (T *other : this->moved)
-        {
-            this->put(other);
-        }
-
+        this->for_each_neighbor(obj->get_grid_cell(), collide);
+        this->move_objects();
         this->put(obj);
     }
 
@@ -268,6 +264,44 @@ public:
 private:
     // The objects that have to change cells. Kept here to avoid allocating every time
     std::vector<T *> moved;
+
+    // Get how many cells are needed to cover a length. This rounds up, so that the right
+    // and bottom edges are covered too
+    int count_cells(int length)
+    {
+        return std::max((length + this->cell_size - 1) / this->cell_size, 1);
+    }
+
+    Cell<T> *get_cell(int column, int row)
+    {
+        return this->grid[row * this->columns + column];
+    }
+
+    // Collide an object with everything in a cell
+    void collide_with_cell(T *obj, Cell<T> *cell)
+    {
+        for (T *other : cell->objects)
+        {
+            bool was_touching = obj->handle_collision(other);
+
+            // Wait before moving the other object, since its cell is being iterated
+            if (was_touching && this->get_nearest(other) != cell)
+            {
+                this->moved.push_back(other);
+            }
+        }
+    }
+
+    // Put every object that has left its cell into the right one
+    void move_objects()
+    {
+        for (T *obj : this->moved)
+        {
+            this->put(obj);
+        }
+
+        this->moved.clear();
+    }
 
     // Delete the cells. The objects belong to whoever made them, but they can't
     // keep pointing at a cell that is gone
