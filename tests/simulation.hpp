@@ -60,7 +60,7 @@ public:
         }
     }
 
-    // Same as VerletBall::step and step_with_grid, but with a fixed time step
+    // Move every ball and handle its collisions, with or without the grid
     void step(bool use_grid)
     {
         for (VerletBall *ball : this->balls)

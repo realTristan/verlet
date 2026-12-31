@@ -27,6 +27,10 @@ public:
     }
 
 private:
+    // The window uses these, so they have to be deleted after it
+    sf::Cursor arrow_cursor;
+    sf::Cursor hand_cursor;
+
     Scene scene;
     Menu menu;
 
@@ -40,6 +44,12 @@ private:
     Body cloth;
     Body soft_body;
 
+    MenuTesting()
+    {
+        this->arrow_cursor.loadFromSystem(sf::Cursor::Arrow);
+        this->hand_cursor.loadFromSystem(sf::Cursor::Hand);
+    }
+
     void handle_input()
     {
         this->toggle(this->menu.circle_collider_button, &this->show_circle);
@@ -50,8 +60,11 @@ private:
 
         this->scene.add_due_balls();
 
+        bool is_hovered = this->menu.is_hovered(&this->scene.window);
+        this->scene.window.setMouseCursor(is_hovered ? this->hand_cursor : this->arrow_cursor);
+
         // Clicking a button shouldn't add a ball behind it
-        if (!this->menu.is_hovered(&this->scene.window))
+        if (!is_hovered)
         {
             auto apply_colliders = [this](VerletBall *ball)
             {

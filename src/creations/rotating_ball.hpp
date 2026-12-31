@@ -65,7 +65,7 @@ private:
     static constexpr float ROTATION_ACCELERATION = 15.0f; // Has to be stronger than gravity
     static constexpr float ROTATION_SPEED = 8.0f;
 
-    static inline const Vec2D<float> TEXT_POSITION = Vec2D<float>(250.0f, 265.0f);
+    static inline const Vec2D<float> TEXT_POSITION = Vec2D<float>(258.0f, 263.0f);
     static constexpr int TEXT_SIZE = 50;
 };
 

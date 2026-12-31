@@ -4,6 +4,7 @@
 #include "simulation.hpp"
 
 #include <objects/verlet/world.hpp>
+#include <utils/time.h>
 
 #include <cstdio>
 

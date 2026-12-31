@@ -48,14 +48,8 @@ public:
         return *font;
     }
 
-    // Set the text
-    void set_text(std::string text)
-    {
-        this->text = text;
-    }
-
 private:
-    static constexpr const char *FONT_PATH = "assets/fonts/arial.ttf";
+    static constexpr const char *FONT_PATH = "assets/fonts/LiberationSans-Regular.ttf";
 
     static const sf::Font *load_font()
     {

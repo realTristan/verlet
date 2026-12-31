@@ -52,7 +52,7 @@ public:
 
     // Move the ball towards the mouse. Call this after every step.
     //
-    // The world ignores the colliders of pinned balls, so this calls apply_colliders(ball).
+    // The world ignores the colliders of pinned balls, so this applies them.
     // Without it the ball could be dragged through a wall, which shoots it back once it's
     // released
     template <typename Apply>
@@ -64,7 +64,7 @@ public:
         {
             Vec2D<float> offset = this->position - this->ball->current_position;
             this->ball->current_position += offset * PULL_SPEED;
-            apply_colliders(this->ball);
+            world->push_out(this->ball, apply_colliders);
         }
     }
 

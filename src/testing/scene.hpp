@@ -6,7 +6,6 @@
 #include <objects/verlet/renderer.hpp>
 #include <objects/verlet/world.hpp>
 #include <physics/vector2d.h>
-#include <objects/limiter.hpp>
 #include <interface/mouse.hpp>
 #include <interface/mouse_input.hpp>
 #include <testing/events.hpp>
@@ -55,14 +54,13 @@ public:
     static void start(const BallSettings &settings, Draw draw_colliders, Apply apply_colliders)
     {
         Scene scene;
-        ObjectLimiter limiter(settings.count);
         scene.add_balls_over_time(settings);
 
         auto draw_frame = [&]()
         {
             scene.add_due_balls();
             scene.add_ball_on_click(settings, apply_colliders);
-            scene.limit_balls(limiter);
+            scene.limit_balls(settings.count);
             scene.drag_balls(sf::Mouse::Right);
             scene.update(apply_colliders);
 
@@ -149,15 +147,15 @@ public:
         // there, which shoots it across the window
         if (ball != nullptr)
         {
-            apply_colliders(ball);
+            this->world.push_out(ball, apply_colliders);
             ball->stop();
         }
     }
 
     // Delete the oldest balls if there are too many
-    void limit_balls(const ObjectLimiter &limiter)
+    void limit_balls(int max_balls)
     {
-        while ((int)this->world.balls.size() > limiter.max_objects)
+        while ((int)this->world.balls.size() > max_balls)
         {
             this->world.remove_ball(this->world.balls.front());
         }
