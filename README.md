@@ -3,7 +3,7 @@
 Verlet is a physics engine built from scratch. It currently has Python (pygame) and C++ (SFML) implementations. The Python implementation can be found on my research GitHub account. (Simpson Computer Technologies Research)
 
 ### Lines of Code
-`3401`
+`3476`
 
 ### SFML Graphics Library
 Verlet uses SFML v2.6 for graphics. Eventually, it will transition to [CGL](https://github.com/realTristan/CGL), my custom OpenGL graphics library.
@@ -28,7 +28,7 @@ If SFML 2.6 isn't installed, then CMake downloads and builds SFML 2.6.2. SFML 3 
 - https://github.com/brechtsanders/winlibs_mingw/releases/download/13.1.0-16.0.5-11.0.0-msvcrt-r5/winlibs-x86_64-posix-seh-gcc-13.1.0-mingw-w64msvcrt-11.0.0-r5.7z
 
 # Demos
-Run one by its name, from the root of the repository (that's where the font is): `./out/verlet fluid` or `make DEMO=fluid`. Click to add more balls, and drag them with the right mouse button. In `rope`, `cloth` and `soft-body` drag with the left one. Pull the cloth hard enough and it rips.
+Run one by its name, from the root of the repository (that's where the font is): `./out/verlet fluid` or `make DEMO=fluid`. Click to add more balls, and drag them with the right mouse button. In `rope`, `cloth`, `soft-body` and `rotating` drag with the left one. Pull the cloth hard enough and it rips.
 
 - `circles` (default), `fluid`, `rotating`, `rope`, `cloth`, `soft-body`
 - `line`, `ball`, `open-circle`, `closed-circle`, `open-rect`, `closed-rect`, `line-collider`, `screen-collider`, `menu`, `grid`
