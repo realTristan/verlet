@@ -5,127 +5,62 @@
 #include <objects/verlet/ball/colliders/line.hpp>
 #include <objects/verlet/ball/ball.hpp>
 #include <objects/verlet/grid.hpp>
-#include <testing/events.hpp>
-#include <testing/config.hpp>
-#include <testing/utils.hpp>
-#include <SFML/Graphics.hpp>
-#include <vector>
-
-#define CIRCLE_COLLIDER_VECTOR Vec2D<float>(400.0f, 300.0f)
-#define CIRCLE_COLLIDER_RADIUS 295.0f
-#define CIRCLE_COLLIDER_THICKNESS 2.0f
-#define CIRCLE_COLLIDER_COLOR WHITE
-
-#define LINE_COLLIDER_VECTOR Vec2D<float>(200.0f, 250.0f)
-#define LINE_COLLIDER_LENGTH 150.0f
-#define LINE_COLLIDER_ANGLE 60.0f
-#define LINE_COLLIDER_WIDTH 2
-#define LINE_COLLIDER_COLOR WHITE
-
-#define VERLET_BALL_COUNT 400
-#define VERLET_BALL_VECTOR Vec2D<float>(200.0f, 200.0f)
-#define VERLET_BALL_RADIUS 4.0f
-#define VERLET_BALL_ADD_INTERVAL 10 // 10ms
-#define VERLET_BALL_OFFSET Vec2D<float>(0.0f, 0.0f)
-#define VERLET_BALL_RANDOM_COLOR false
-#define VERLET_BALL_COLOR CYAN
-
-#define GRID_CELL_SIZE 16 // Twice the ball diameter
-
-typedef std::vector<VerletBall *> VerletBallVector;
+#include <testing/scene.hpp>
 
 class FluidCreation
 {
 public:
     static void start()
     {
-        // Initialize a new window
-        sf::RenderWindow *window =
-            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
-        window->setFramerateLimit(60);
+        CircleCollider circle = Scene::create_open_circle(CIRCLE_POSITION, CIRCLE_RADIUS, CIRCLE_THICKNESS);
+        LineCollider line(LINE_POSITION, LINE_LENGTH, LINE_ANGLE, LINE_WIDTH);
 
-        // Create a new list of colliders
-        CircleCollider *circle_collider =
-            new CircleCollider(CIRCLE_COLLIDER_VECTOR, CIRCLE_COLLIDER_RADIUS, CIRCLE_COLLIDER_THICKNESS);
+        Scene scene;
+        scene.add_balls_over_time(BALLS);
 
-        circle_collider->set_outline_color(CIRCLE_COLLIDER_COLOR);
-        circle_collider->disable_outside_collision();
+        // With the grid, only nearby balls are checked for collisions
+        Grid<VerletBall> grid(WINDOW_WIDTH, WINDOW_HEIGHT, GRID_CELL_SIZE);
 
-        LineCollider *line_collider = new LineCollider(LINE_COLLIDER_VECTOR,
-                                                       LINE_COLLIDER_LENGTH,
-                                                       LINE_COLLIDER_ANGLE,
-                                                       LINE_COLLIDER_WIDTH,
-                                                       LINE_COLLIDER_COLOR);
-
-        // Create a new list of balls
-        VerletBallVector balls = VerletBallVector();
-        Utils::auto_add_verlet_balls(&balls,
-                                     VERLET_BALL_VECTOR,
-                                     VERLET_BALL_COUNT,
-                                     VERLET_BALL_RADIUS,
-                                     VERLET_BALL_ADD_INTERVAL,
-                                     VERLET_BALL_OFFSET,
-                                     VERLET_BALL_RANDOM_COLOR,
-                                     VERLET_BALL_COLOR);
-
-        // Create the grid, so that only nearby balls are checked for collisions
-        Grid<VerletBall> *grid = new Grid<VerletBall>(WINDOW_WIDTH, WINDOW_HEIGHT, GRID_CELL_SIZE);
-
-        // Window Loop
-        while (window->isOpen())
+        auto update_ball = [&](VerletBall *ball)
         {
-            Events::check_close(window);
-            Utils::draw_background(window);
-            Utils::spawn_verlet_balls(&balls);
+            ball->step_with_grid(&grid);
+            line.apply(ball);
+            circle.apply(ball);
+        };
 
-            // Draw the colliders
-            circle_collider->draw(window);
-            line_collider->draw(window);
+        auto draw_frame = [&]()
+        {
+            Utils::draw_background(&scene.window);
+            Utils::spawn_verlet_balls(&scene.balls);
 
-            // Update the balls
-            for (int i = 0; i < SUBSTEPS; i++)
-            {
-                for (size_t j = 0; j < balls.size(); j++)
-                {
-                    balls[j]->step_with_grid(grid);
-                    line_collider->apply(balls[j]);
-                    circle_collider->apply(balls[j]);
-                }
-            }
+            circle.draw(&scene.window);
+            line.draw(&scene.window);
+            scene.update_balls(update_ball);
+            Utils::draw_verlet_balls(&scene.window, &scene.balls);
+        };
 
-            // Draw the balls
-            Utils::draw_verlet_balls(window, &balls);
-
-            // Update the window
-            window->display();
-        }
-
-        // Clean up
-        delete grid;
-        Utils::delete_verlet_balls(&balls);
-        delete circle_collider;
-        delete line_collider;
-        delete window;
+        scene.run(draw_frame);
     }
-};
 
-// These are different for every file
-#undef CIRCLE_COLLIDER_VECTOR
-#undef CIRCLE_COLLIDER_RADIUS
-#undef CIRCLE_COLLIDER_THICKNESS
-#undef CIRCLE_COLLIDER_COLOR
-#undef LINE_COLLIDER_VECTOR
-#undef LINE_COLLIDER_LENGTH
-#undef LINE_COLLIDER_ANGLE
-#undef LINE_COLLIDER_WIDTH
-#undef LINE_COLLIDER_COLOR
-#undef VERLET_BALL_COUNT
-#undef VERLET_BALL_VECTOR
-#undef VERLET_BALL_RADIUS
-#undef VERLET_BALL_ADD_INTERVAL
-#undef VERLET_BALL_OFFSET
-#undef VERLET_BALL_RANDOM_COLOR
-#undef VERLET_BALL_COLOR
-#undef GRID_CELL_SIZE
+private:
+    static inline const Vec2D<float> CIRCLE_POSITION = Vec2D<float>(400.0f, 300.0f);
+    static constexpr float CIRCLE_RADIUS = 295.0f;
+    static constexpr float CIRCLE_THICKNESS = 2.0f;
+
+    static inline const Vec2D<float> LINE_POSITION = Vec2D<float>(200.0f, 250.0f);
+    static constexpr float LINE_LENGTH = 150.0f;
+    static constexpr float LINE_ANGLE = 60.0f;
+    static constexpr int LINE_WIDTH = 2;
+
+    static inline const BallSettings BALLS = {
+        .count = 400,
+        .radius = 4.0f,
+        .position = Vec2D<float>(200.0f, 200.0f),
+        .interval = 10,
+        .random_color = false,
+    };
+
+    static constexpr int GRID_CELL_SIZE = 16; // Twice the ball diameter
+};
 
 #endif // CREATIONS_VERLET_FLUID_HPP

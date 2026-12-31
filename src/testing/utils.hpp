@@ -9,6 +9,8 @@
 #include <utils/time.h>
 #include <vector>
 
+typedef std::vector<VerletBall *> VerletBallVector;
+
 // Utils Class
 class Utils
 {
@@ -29,7 +31,7 @@ public:
         spawner.ball_vector = ball_vector;
         spawner.ball_count = ball_count;
         spawner.ball_radius = ball_radius;
-        spawner.interval = interval / 1000.0;
+        spawner.interval = interval / MILLISECONDS_PER_SECOND;
         spawner.offset = offset;
         spawner.random_color = random_color;
         spawner.ball_color = ball_color;
@@ -45,13 +47,12 @@ public:
 
         for (Spawner &spawner : spawners())
         {
-            while (spawner.balls == balls && spawner.added < spawner.ball_count && spawner.next_time <= now)
+            while (spawner.balls == balls && spawner.is_due(now))
             {
-                Color color = spawner.random_color ? Colors::random_color() : spawner.ball_color;
-                VerletBall *ball =
-                    new VerletBall(spawner.ball_vector + spawner.offset * spawner.added, spawner.ball_radius);
-                ball->set_fill_color(color);
-                balls->push_back(ball);
+                Vec2D<float> position = spawner.ball_vector + spawner.offset * spawner.added;
+                Color color = pick_color(spawner.random_color, spawner.ball_color);
+                add_verlet_ball(balls, position, spawner.ball_radius, color);
+
                 spawner.next_time += spawner.interval;
                 spawner.added++;
             }
@@ -61,11 +62,12 @@ public:
     // Delete all the balls, and stop adding new ones
     static void delete_verlet_balls(std::vector<VerletBall *> *balls)
     {
-        std::erase_if(spawners(),
-                      [balls](const Spawner &spawner)
+        auto adds_to_balls = [balls](const Spawner &spawner)
         {
             return spawner.balls == balls;
-        });
+        };
+
+        std::erase_if(spawners(), adds_to_balls);
 
         for (VerletBall *ball : *balls)
         {
@@ -91,25 +93,14 @@ public:
                                          bool random_color = false,
                                          Color ball_color = CYAN)
     {
-        // Check if mouse button clicked
         if (!sf::Mouse::isButtonPressed(sf::Mouse::Left))
         {
             return;
         }
 
-        // Add a ball
         sf::Vector2i mouse_position = sf::Mouse::getPosition(*window);
-        Vec2D<float> ball_pos = Vec2D<float>(mouse_position.x, mouse_position.y);
-        Color color = ball_color;
-
-        if (random_color)
-        {
-            color = Colors::random_color();
-        }
-
-        VerletBall *ball = new VerletBall(ball_pos, ball_radius);
-        ball->set_fill_color(color);
-        balls->push_back(ball);
+        Vec2D<float> position = Vec2D<float>(mouse_position.x, mouse_position.y);
+        add_verlet_ball(balls, position, ball_radius, pick_color(random_color, ball_color));
     }
 
     // Draw the background
@@ -118,22 +109,41 @@ public:
         window->clear();
 
         // Every square looks the same, so reuse one
-        sf::RectangleShape rectangle(sf::Vector2f(50, 50));
-        rectangle.setFillColor(Colors::to_sf(BACKGROUND_COLOR));
-        rectangle.setOutlineThickness(1);
-        rectangle.setOutlineColor(sf::Color(50, 50, 50));
+        sf::RectangleShape square(sf::Vector2f(BACKGROUND_SQUARE_SIZE, BACKGROUND_SQUARE_SIZE));
+        square.setFillColor(Colors::to_sf(BACKGROUND_COLOR));
+        square.setOutlineThickness(BACKGROUND_LINE_WIDTH);
+        square.setOutlineColor(Colors::to_sf(BACKGROUND_LINE_COLOR));
 
-        for (int x = 0; x < WINDOW_WIDTH; x += 50)
+        for (int x = 0; x < WINDOW_WIDTH; x += BACKGROUND_SQUARE_SIZE)
         {
-            for (int y = 0; y < WINDOW_HEIGHT; y += 50)
+            for (int y = 0; y < WINDOW_HEIGHT; y += BACKGROUND_SQUARE_SIZE)
             {
-                rectangle.setPosition(sf::Vector2f(x, y));
-                window->draw(rectangle);
+                square.setPosition(sf::Vector2f(x, y));
+                window->draw(square);
             }
         }
     }
 
 private:
+    static constexpr double MILLISECONDS_PER_SECOND = 1000.0;
+
+    // Pick the color for a new ball
+    static Color pick_color(bool random_color, Color ball_color)
+    {
+        return random_color ? Colors::random_color() : ball_color;
+    }
+
+    // Create a ball and add it to the array
+    static void add_verlet_ball(std::vector<VerletBall *> *balls,
+                                Vec2D<float> position,
+                                int radius,
+                                Color color)
+    {
+        VerletBall *ball = new VerletBall(position, radius);
+        ball->set_fill_color(color);
+        balls->push_back(ball);
+    }
+
     // The settings for a group of balls that get added over time
     struct Spawner
     {
@@ -147,6 +157,12 @@ private:
         Color ball_color;
         double next_time = 0.0;
         int added = 0;
+
+        // Check if it's time to add the next ball
+        bool is_due(double now) const
+        {
+            return this->added < this->ball_count && this->next_time <= now;
+        }
     };
 
     static std::vector<Spawner> &spawners()
