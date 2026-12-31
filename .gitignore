@@ -1,1 +1,10 @@
 .DS_Store
+
+# Build files
+build/main
+build/main.*
+build/test
+build/test.*
+build/benchmark
+build/benchmark.*
+out/
