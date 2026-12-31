@@ -48,7 +48,7 @@ private:
 
     static constexpr int CIRCLE_COUNT = 4;
     static constexpr float CIRCLE_RADIUS = 100.0f;
-    static inline const Vec2D<float> FIRST_CIRCLE_POSITION = Vec2D<float>(170.0f, 400.0f);
+    static inline const Vec2D<float> FIRST_CIRCLE_POSITION = Vec2D<float>(175.0f, 400.0f);
     static inline const Vec2D<float> CIRCLE_OFFSET = Vec2D<float>(150.0f, 0.0f);
 
     static inline const BallSettings BALLS = {

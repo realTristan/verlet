@@ -40,17 +40,6 @@ public:
         this->objects.push_back(obj);
     }
 
-    // Erase an object from the cell
-    void erase(int index)
-    {
-        if (index < 0 || index >= this->size())
-        {
-            return;
-        }
-
-        this->objects.erase(this->objects.begin() + index);
-    }
-
     // Remove an object from the cell
     void remove(T *obj)
     {
@@ -60,12 +49,6 @@ public:
         {
             this->objects.erase(position);
         }
-    }
-
-    // Set the objects
-    void set(std::vector<T *> objects)
-    {
-        this->objects = objects;
     }
 };
 

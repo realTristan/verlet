@@ -48,16 +48,6 @@ public:
 class Colors
 {
 public:
-    // Generate a random rgb color
-    static Color random_rgb()
-    {
-        int r = random_channel();
-        int g = random_channel();
-        int b = random_channel();
-
-        return Color(r, g, b);
-    }
-
     // Generate a random color from the constant colors
     static Color random_color()
     {
@@ -70,14 +60,6 @@ public:
     static sf::Color to_sf(Color color)
     {
         return sf::Color(color.r, color.g, color.b, color.a);
-    }
-
-private:
-    static constexpr int CHANNEL_VALUES = 256; // 0 to 255
-
-    static int random_channel()
-    {
-        return rand() % CHANNEL_VALUES;
     }
 };
 

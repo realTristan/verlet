@@ -91,36 +91,6 @@ public:
         }
     }
 
-    // Move the ball and handle its collisions, without drawing it. Use this for
-    // substeps, then draw the ball once per frame
-    void step(std::vector<VerletBall *> *balls)
-    {
-        this->fall();
-        this->collisions(balls);
-    }
-
-    // Same as step, but only checks the balls in the surrounding grid cells
-    void step_with_grid(Grid<VerletBall> *grid)
-    {
-        this->fall();
-        grid->put(this);
-        grid->find_collisions(this);
-    }
-
-    // Update and draw the ball
-    void update(sf::RenderWindow *window, std::vector<VerletBall *> *balls)
-    {
-        this->step(balls);
-        this->draw(window);
-    }
-
-    // Update and draw the ball, using the grid to find its collisions
-    void update_with_grid(sf::RenderWindow *window, Grid<VerletBall> *grid)
-    {
-        this->step_with_grid(grid);
-        this->draw(window);
-    }
-
     // Move the ball by its velocity and gravity, with a fixed time step
     void fall(float time_step)
     {
@@ -162,13 +132,6 @@ public:
     }
 
 private:
-    // Move the ball by its velocity and gravity
-    void fall()
-    {
-        this->accelerate(GRAVITY);
-        this->update_position();
-    }
-
     // Move two overlapping balls away from each other, until they only just touch
     void push_apart(VerletBall *other_ball, Vec2D<float> offset, float distance, float touching_distance)
     {

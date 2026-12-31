@@ -46,18 +46,6 @@ public:
         this->scale = Vec2D<float>(1.0f, 1.0f);
     }
 
-    // Set the radius
-    void set_radius(float radius)
-    {
-        this->radius = radius;
-    }
-
-    // Set the position
-    void set_position(Vec2D<float> position)
-    {
-        this->position = position;
-    }
-
     // Set the color
     void set_outline_color(Color color)
     {
@@ -74,12 +62,6 @@ public:
     void set_outline_width(float outline_width)
     {
         this->outline_width = outline_width;
-    }
-
-    // Enable inside collision
-    void enable_inside_collision()
-    {
-        this->inside_collision = true;
     }
 
     // Disable inside collision
@@ -117,10 +99,10 @@ public:
     // Apply the Collider
     void apply(VerletBall *ball)
     {
-        // The small number is so that a ball in the exact center isn't divided by zero
+        // A ball in the exact center has no direction to go in, so it goes up
         Vec2D<float> offset = ball->current_position - this->position;
-        float distance = offset.magnitude() + 1.0e-9f;
-        Vec2D<float> direction = offset / distance;
+        float distance = offset.magnitude();
+        Vec2D<float> direction = distance > 0.0f ? offset / distance : Vec2D<float>(0.0f, -1.0f);
 
         if (this->is_touching_inside(ball, distance))
         {
@@ -128,9 +110,11 @@ public:
         }
         else if (this->is_touching_outside(ball, distance))
         {
-            // Push the ball further than it has to be, so that it bounces
-            float target = this->get_outside_limit(ball) + ball->radius;
-            ball->current_position += direction * 0.5f * (target - distance);
+            // Push the ball further than it has to be, so that it bounces. A deep one has to
+            // get all of the way out, or the next step would shoot it away
+            float limit = this->get_outside_limit(ball);
+            float target = fmax((distance + limit + ball->radius) / 2.0f, limit);
+            ball->current_position += direction * (target - distance);
         }
     }
 

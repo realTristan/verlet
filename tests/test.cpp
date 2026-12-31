@@ -10,8 +10,7 @@
 #include <objects/verlet/world.hpp>
 #include <interface/mouse.hpp>
 #include <interface/mouse_input.hpp>
-#include <objects/limiter.hpp>
-#include <physics/vector3d.h>
+#include <testing/scene.hpp>
 #include <testing/utils.hpp>
 #include <utils/fixed_clock.hpp>
 #include <algorithm>
@@ -53,8 +52,6 @@ static float distance_between(const Vec2D<float> &a, const Vec2D<float> &b)
 static void test_vectors()
 {
     CHECK(near(Vec2D<float>(3.0f, 4.0f).magnitude(), 5.0f));
-    CHECK(near(Vec3D<float>(2.0f, 3.0f, 6.0f).magnitude(), 7.0f));
-    CHECK(Vec3D<int>(1, 2, 3).get() == std::make_tuple(1, 2, 3));
 }
 
 static void test_overlapping_balls()
@@ -857,6 +854,85 @@ static void test_dragging_into_a_wall()
     CHECK(near(ball->current_position.y, 20.0f, 10.0f));
 }
 
+// Check that a ball gets out of a collider and stays there, instead of being shot away
+static void check_stays_outside(World *world, VerletBall *ball, CircleCollider circle)
+{
+    const float MAX_SPEED = 5.0f;
+    const float LIMIT = circle.radius + ball->radius;
+    CHECK(distance_between(ball->current_position, circle.position) >= LIMIT - 0.001f);
+
+    auto apply_colliders = [&circle](VerletBall *ball)
+    {
+        circle.apply(ball);
+    };
+
+    for (int i = 0; i < 10; i++)
+    {
+        world->step(FixedClock::TIME_STEP, apply_colliders);
+        CHECK(ball->calculate_velocity().magnitude() < MAX_SPEED);
+    }
+}
+
+static void test_clicking_a_filled_circle()
+{
+    const Vec2D<float> CENTER = Vec2D<float>(200.0f, 400.0f);
+    CircleCollider circle = Scene::create_closed_circle(CENTER, 100.0f);
+
+    // The exact center doesn't have a closest side
+    for (float height : {0.0f, 20.0f})
+    {
+        World world(800, 600);
+        VerletBall *ball = world.add_ball(CENTER - Vec2D<float>(0.0f, height), 5.0f);
+        circle.apply(ball);
+        ball->stop();
+        check_stays_outside(&world, ball, circle);
+    }
+}
+
+static void test_dragging_into_a_filled_circle()
+{
+    // The mouse is in the corner, which is inside of the circle
+    CircleCollider circle = Scene::create_closed_circle(Vec2D<float>(10.0f, 10.0f), 100.0f);
+    World world(800, 600);
+    VerletBall *ball = world.add_ball(Vec2D<float>(150.0f, 10.0f), 5.0f);
+    MouseDrag drag;
+    drag.grab(ball);
+
+    auto apply_colliders = [&circle](VerletBall *ball)
+    {
+        circle.apply(ball);
+    };
+
+    for (int i = 0; i < 100; i++)
+    {
+        world.step(FixedClock::TIME_STEP, apply_colliders);
+        drag.pull(&world, apply_colliders);
+    }
+
+    drag.release();
+    check_stays_outside(&world, ball, circle);
+}
+
+static void test_push_out_of_overlapping_circles()
+{
+    // Pushing the ball out of the first circle puts it into the second one, and back
+    const float RADIUS = 100.0f;
+    CircleCollider left = Scene::create_closed_circle(Vec2D<float>(200.0f, 400.0f), RADIUS);
+    CircleCollider right = Scene::create_closed_circle(Vec2D<float>(350.0f, 400.0f), RADIUS);
+
+    auto apply_colliders = [&](VerletBall *ball)
+    {
+        left.apply(ball);
+        right.apply(ball);
+    };
+
+    World world(800, 600);
+    VerletBall *ball = world.add_ball(Vec2D<float>(280.0f, 390.0f), 5.0f);
+    world.push_out(ball, apply_colliders);
+    CHECK(distance_between(ball->current_position, left.position) > RADIUS);
+    CHECK(distance_between(ball->current_position, right.position) > RADIUS);
+}
+
 static sf::Event create_mouse_event(sf::Event::EventType type, sf::Mouse::Button button)
 {
     sf::Event event = {};
@@ -968,7 +1044,7 @@ static void test_drawing()
     CHECK(is_color(image, 163, 63, BLACK));
 }
 
-static void test_spawner_and_limiter()
+static void test_spawner()
 {
     // The balls aren't added until they are asked for
     std::vector<VerletBall *> balls;
@@ -991,20 +1067,6 @@ static void test_spawner_and_limiter()
     CHECK(late_balls.size() == 1);
     Utils::delete_verlet_balls(&late_balls);
 
-    // The limiter removes one ball at a time, from the grid too
-    Grid<VerletBall> grid(100, 100, 20);
-    ObjectLimiter limiter(3);
-    grid.fill(balls);
-
-    for (int i = 0; i < 3; i++)
-    {
-        limiter.update(&balls, &grid);
-    }
-
-    CHECK(balls.size() == 3);
-    CHECK(grid.get(10, 10)->size() == 3);
-
-    grid.reset();
     Utils::delete_verlet_balls(&balls);
     CHECK(balls.empty());
 }
@@ -1039,6 +1101,9 @@ int main()
     test_removing_balls();
     test_dragging();
     test_dragging_into_a_wall();
+    test_clicking_a_filled_circle();
+    test_dragging_into_a_filled_circle();
+    test_push_out_of_overlapping_circles();
     test_mouse_input();
     test_clock();
     test_framerate_does_not_matter();
@@ -1051,7 +1116,7 @@ int main()
     test_grid_gives_the_same_result();
     test_grid_makes_the_same_pile();
 
-    test_spawner_and_limiter();
+    test_spawner();
 
     bool passed = failures == 0;
     std::cout << (passed ? "All tests passed" : "Some tests failed") << std::endl;

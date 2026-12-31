@@ -15,12 +15,6 @@ public:
     {
     }
 
-    // Set the slope multiplier
-    void set_slope_multiplier(float slope_multiplier)
-    {
-        this->slope_multiplier = slope_multiplier;
-    }
-
     // Apply the Collider
     void apply(VerletBall *ball)
     {

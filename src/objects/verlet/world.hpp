@@ -139,6 +139,17 @@ public:
         this->step(time_step, ignore);
     }
 
+    // Move a ball out of the colliders. Moving it out of one can put it into the next one, so
+    // this is repeated as often as in a step
+    template <typename Apply>
+    void push_out(VerletBall *ball, Apply apply_colliders) const
+    {
+        for (int i = 0; i < this->iterations; i++)
+        {
+            apply_colliders(ball);
+        }
+    }
+
 private:
     static constexpr int MIN_CELL_SIZE = 10;
 

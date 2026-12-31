@@ -4,7 +4,6 @@
 #include <interface/mouse.hpp>
 #include <interface/mouse_input.hpp>
 #include <objects/verlet/ball/ball.hpp>
-#include <objects/verlet/renderer.hpp>
 #include <physics/vector2d.h>
 #include <testing/config.hpp>
 #include <SFML/Graphics.hpp>
@@ -90,12 +89,6 @@ public:
         }
 
         balls->clear();
-    }
-
-    // Draw all the balls
-    static void draw_verlet_balls(sf::RenderWindow *window, std::vector<VerletBall *> *balls)
-    {
-        Renderer::draw_balls(window, *balls);
     }
 
     // Add a ball on click, and more of them while the button is held down. Returns null if

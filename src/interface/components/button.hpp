@@ -18,14 +18,6 @@ private:
     Color color = WHITE;
 
 public:
-    Button()
-    {
-        this->text = "";
-        this->position = Vec2D<float>(0.0f, 0.0f);
-        this->width = 0;
-        this->height = 0;
-    }
-
     Button(std::string text, Vec2D<float> position, int width, int height, Color color = WHITE)
     {
         this->text = text;
@@ -40,12 +32,6 @@ public:
     {
         window->draw(this->create_shape());
         window->draw(this->create_label());
-    }
-
-    // Set the text
-    void set_text(std::string text)
-    {
-        this->text = text;
     }
 
     // Check if the button is clicked. This is only true once per click, no matter how long the
