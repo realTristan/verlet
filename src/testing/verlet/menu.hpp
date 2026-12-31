@@ -3,63 +3,168 @@
 
 #include <objects/verlet/ball/colliders/circle.hpp>
 #include <objects/verlet/ball/colliders/line.hpp>
+#include <objects/verlet/bodies.hpp>
 #include <interface/menu.hpp>
 #include <testing/scene.hpp>
 
-// Menu Testing Class
+// Menu Testing Class. The buttons turn everything on and off
 class MenuTesting
 {
 public:
     static void start()
     {
-        CircleCollider circle = Scene::create_open_circle(CIRCLE_POSITION, CIRCLE_RADIUS, CIRCLE_THICKNESS);
-        LineCollider line(LINE_POSITION, LINE_LENGTH, LINE_ANGLE, LINE_WIDTH);
+        MenuTesting testing;
+        testing.scene.add_balls_over_time(BALLS);
 
-        Menu menu;
-        bool show_circle = false;
-        bool show_line = false;
-
-        auto draw_colliders = [&](sf::RenderWindow *window)
+        auto draw_frame = [&]()
         {
-            menu.draw(window);
-            MenuTesting::toggle_on_click(window, menu.circle_collider_button, &show_circle);
-            MenuTesting::toggle_on_click(window, menu.line_collider_button, &show_line);
-
-            if (show_circle)
-            {
-                circle.draw(window);
-            }
-
-            if (show_line)
-            {
-                line.draw(window);
-            }
+            testing.handle_input();
+            testing.update();
+            testing.draw();
         };
 
-        auto apply_colliders = [&](VerletBall *ball)
-        {
-            if (show_circle)
-            {
-                circle.apply(ball);
-            }
-
-            if (show_line)
-            {
-                line.apply(ball);
-            }
-        };
-
-        Scene::start(BALLS, draw_colliders, apply_colliders);
+        testing.scene.run(draw_frame);
     }
 
 private:
-    // Flip a setting when its button is clicked
-    static void toggle_on_click(sf::RenderWindow *window, Button *button, bool *setting)
+    Scene scene;
+    Menu menu;
+
+    CircleCollider circle = Scene::create_open_circle(CIRCLE_POSITION, CIRCLE_RADIUS, CIRCLE_THICKNESS);
+    LineCollider line = LineCollider(LINE_POSITION, LINE_LENGTH, LINE_ANGLE, LINE_WIDTH);
+    bool show_circle = false;
+    bool show_line = false;
+
+    // These are empty when they are turned off
+    Body rope;
+    Body cloth;
+    Body soft_body;
+
+    void handle_input()
     {
-        if (button->is_clicked(window))
+        this->toggle(this->menu.circle_collider_button, &this->show_circle);
+        this->toggle(this->menu.line_collider_button, &this->show_line);
+        this->toggle(this->menu.rope_button, &this->rope, MenuTesting::create_rope);
+        this->toggle(this->menu.cloth_button, &this->cloth, MenuTesting::create_cloth);
+        this->toggle(this->menu.soft_body_button, &this->soft_body, MenuTesting::create_soft_body);
+
+        // Clicking a button shouldn't add a ball behind it
+        if (!this->menu.is_hovered(&this->scene.window))
+        {
+            this->scene.add_balls(BALLS);
+        }
+
+        this->scene.drag_balls(sf::Mouse::Right);
+        this->limit_balls();
+    }
+
+    // Flip a setting when its button is clicked
+    void toggle(Button *button, bool *setting)
+    {
+        if (button->is_clicked(&this->scene.window))
         {
             *setting = !*setting;
         }
+
+        MenuTesting::show_setting(button, *setting);
+    }
+
+    // Create or delete a body when its button is clicked
+    void toggle(Button *button, Body *body, Body (*create)(World *world))
+    {
+        if (button->is_clicked(&this->scene.window))
+        {
+            if (body->balls.empty())
+            {
+                *body = create(&this->scene.world);
+            }
+            else
+            {
+                body->remove_from(&this->scene.world);
+            }
+        }
+
+        MenuTesting::show_setting(button, !body->balls.empty());
+    }
+
+    static void show_setting(Button *button, bool is_on)
+    {
+        button->set_color(is_on ? CYAN : WHITE);
+    }
+
+    static Body create_rope(World *world)
+    {
+        Body rope = Bodies::create_rope(world, ROPE_START, ROPE_END, ROPE_BALLS);
+        rope.balls.front()->is_pinned = true;
+
+        return rope;
+    }
+
+    static Body create_cloth(World *world)
+    {
+        return Bodies::create_cloth(world, CLOTH_POSITION, CLOTH_BALLS, CLOTH_BALLS, CLOTH_SPACING);
+    }
+
+    static Body create_soft_body(World *world)
+    {
+        return Bodies::create_soft_circle(world, SOFT_BODY_POSITION, SOFT_BODY_RADIUS);
+    }
+
+    // Delete the oldest balls, but not the ones that are part of a body
+    void limit_balls()
+    {
+        size_t body_balls = this->rope.balls.size() + this->cloth.balls.size() + this->soft_body.balls.size();
+
+        while (this->scene.world.balls.size() > BALLS.count + body_balls)
+        {
+            VerletBall *oldest = this->scene.world.find_loose_ball();
+
+            if (oldest == nullptr)
+            {
+                return;
+            }
+
+            this->scene.world.remove_ball(oldest);
+        }
+    }
+
+    void update()
+    {
+        auto apply_colliders = [this](VerletBall *ball)
+        {
+            if (this->show_circle)
+            {
+                this->circle.apply(ball);
+            }
+
+            if (this->show_line)
+            {
+                this->line.apply(ball);
+            }
+        };
+
+        this->scene.update(apply_colliders);
+    }
+
+    void draw()
+    {
+        sf::RenderWindow *window = &this->scene.window;
+        Utils::draw_background(window);
+
+        if (this->show_circle)
+        {
+            this->circle.draw(window);
+        }
+
+        if (this->show_line)
+        {
+            this->line.draw(window);
+        }
+
+        this->scene.draw_body(this->soft_body, PURPLE);
+        this->scene.draw_sticks();
+        this->scene.draw_balls();
+        this->menu.draw(window);
     }
 
     static inline const Vec2D<float> CIRCLE_POSITION = Vec2D<float>(400.0f, 300.0f);
@@ -70,6 +175,17 @@ private:
     static constexpr float LINE_LENGTH = 150.0f;
     static constexpr float LINE_ANGLE = 60.0f;
     static constexpr int LINE_WIDTH = 2;
+
+    static inline const Vec2D<float> ROPE_START = Vec2D<float>(500.0f, 100.0f);
+    static inline const Vec2D<float> ROPE_END = Vec2D<float>(600.0f, 200.0f);
+    static constexpr int ROPE_BALLS = 15;
+
+    static inline const Vec2D<float> CLOTH_POSITION = Vec2D<float>(300.0f, 60.0f);
+    static constexpr int CLOTH_BALLS = 15;
+    static constexpr float CLOTH_SPACING = 12.0f;
+
+    static inline const Vec2D<float> SOFT_BODY_POSITION = Vec2D<float>(400.0f, 400.0f);
+    static constexpr float SOFT_BODY_RADIUS = 50.0f;
 
     static inline const BallSettings BALLS = {
         .count = 100,

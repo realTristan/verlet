@@ -2,6 +2,7 @@
 #define TESTING_UTILS_HPP
 
 #include <objects/verlet/ball/ball.hpp>
+#include <objects/verlet/renderer.hpp>
 #include <physics/vector2d.h>
 #include <testing/config.hpp>
 #include <SFML/Graphics.hpp>
@@ -59,8 +60,8 @@ public:
         }
     }
 
-    // Delete all the balls, and stop adding new ones
-    static void delete_verlet_balls(std::vector<VerletBall *> *balls)
+    // Stop adding balls to an array
+    static void stop_adding_balls(std::vector<VerletBall *> *balls)
     {
         auto adds_to_balls = [balls](const Spawner &spawner)
         {
@@ -68,6 +69,12 @@ public:
         };
 
         std::erase_if(spawners(), adds_to_balls);
+    }
+
+    // Delete all the balls, and stop adding new ones
+    static void delete_verlet_balls(std::vector<VerletBall *> *balls)
+    {
+        stop_adding_balls(balls);
 
         for (VerletBall *ball : *balls)
         {
@@ -80,10 +87,7 @@ public:
     // Draw all the balls
     static void draw_verlet_balls(sf::RenderWindow *window, std::vector<VerletBall *> *balls)
     {
-        for (VerletBall *ball : *balls)
-        {
-            ball->draw(window);
-        }
+        Renderer::draw_balls(window, *balls);
     }
 
     // Add a ball on click
@@ -98,34 +102,55 @@ public:
             return;
         }
 
-        sf::Vector2i mouse_position = sf::Mouse::getPosition(*window);
-        Vec2D<float> position = Vec2D<float>(mouse_position.x, mouse_position.y);
+        // The window can be resized, so this isn't always the same as the pixel
+        sf::Vector2f mouse = window->mapPixelToCoords(sf::Mouse::getPosition(*window));
+        Vec2D<float> position = Vec2D<float>(mouse.x, mouse.y);
         add_verlet_ball(balls, position, ball_radius, pick_color(random_color, ball_color));
     }
 
     // Draw the background
     static void draw_background(sf::RenderWindow *window)
     {
-        window->clear();
+        // The lines never change, so only create them once
+        static const sf::VertexArray lines = create_background_lines();
 
-        // Every square looks the same, so reuse one
-        sf::RectangleShape square(sf::Vector2f(BACKGROUND_SQUARE_SIZE, BACKGROUND_SQUARE_SIZE));
-        square.setFillColor(Colors::to_sf(BACKGROUND_COLOR));
-        square.setOutlineThickness(BACKGROUND_LINE_WIDTH);
-        square.setOutlineColor(Colors::to_sf(BACKGROUND_LINE_COLOR));
-
-        for (int x = 0; x < WINDOW_WIDTH; x += BACKGROUND_SQUARE_SIZE)
-        {
-            for (int y = 0; y < WINDOW_HEIGHT; y += BACKGROUND_SQUARE_SIZE)
-            {
-                square.setPosition(sf::Vector2f(x, y));
-                window->draw(square);
-            }
-        }
+        window->clear(Colors::to_sf(BACKGROUND_COLOR));
+        window->draw(lines);
     }
 
 private:
     static constexpr double MILLISECONDS_PER_SECOND = 1000.0;
+
+    // Add a filled rectangle to an array of quads
+    static void add_rect(sf::VertexArray *vertices, float x, float y, float width, float height, Color color)
+    {
+        sf::Color sf_color = Colors::to_sf(color);
+        vertices->append(sf::Vertex(sf::Vector2f(x, y), sf_color));
+        vertices->append(sf::Vertex(sf::Vector2f(x + width, y), sf_color));
+        vertices->append(sf::Vertex(sf::Vector2f(x + width, y + height), sf_color));
+        vertices->append(sf::Vertex(sf::Vector2f(x, y + height), sf_color));
+    }
+
+    // Create the lines between the background squares
+    static sf::VertexArray create_background_lines()
+    {
+        const int LINE_OFFSET = BACKGROUND_SQUARE_SIZE - BACKGROUND_LINE_WIDTH;
+        const int LAST_X = WINDOW_WIDTH - BACKGROUND_SQUARE_SIZE;
+        const int LAST_Y = WINDOW_HEIGHT - BACKGROUND_SQUARE_SIZE;
+        sf::VertexArray lines(sf::Quads);
+
+        for (int x = LINE_OFFSET; x < LAST_X; x += BACKGROUND_SQUARE_SIZE)
+        {
+            add_rect(&lines, x, 0, BACKGROUND_LINE_WIDTH, WINDOW_HEIGHT, BACKGROUND_LINE_COLOR);
+        }
+
+        for (int y = LINE_OFFSET; y < LAST_Y; y += BACKGROUND_SQUARE_SIZE)
+        {
+            add_rect(&lines, 0, y, WINDOW_WIDTH, BACKGROUND_LINE_WIDTH, BACKGROUND_LINE_COLOR);
+        }
+
+        return lines;
+    }
 
     // Pick the color for a new ball
     static Color pick_color(bool random_color, Color ball_color)

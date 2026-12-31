@@ -4,7 +4,13 @@
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
+#include <filesystem>
 #include <string>
+
+// Where the repository is. CMake sets this, so that the demos can be started from anywhere
+#ifndef VERLET_ROOT
+#define VERLET_ROOT "."
+#endif
 
 class Text
 {
@@ -49,10 +55,21 @@ public:
     }
 
 private:
+    static constexpr const char *FONT_PATH = "assets/fonts/arial.ttf";
+
     static const sf::Font *load_font()
     {
         sf::Font *font = new sf::Font();
-        font->loadFromFile("assets/fonts/arial.ttf");
+
+        // The demos are usually started from the root of the repository
+        if (std::filesystem::exists(FONT_PATH))
+        {
+            font->loadFromFile(FONT_PATH);
+        }
+        else
+        {
+            font->loadFromFile(std::string(VERLET_ROOT) + "/" + FONT_PATH);
+        }
 
         return font;
     }

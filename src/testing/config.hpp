@@ -4,7 +4,6 @@
 #include <utils/colors.hpp>
 
 #define FPS 60
-#define SUBSTEPS 2
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
 #define WINDOW_TITLE "Verlet"

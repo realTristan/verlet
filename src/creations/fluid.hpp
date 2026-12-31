@@ -3,8 +3,6 @@
 
 #include <objects/verlet/ball/colliders/circle.hpp>
 #include <objects/verlet/ball/colliders/line.hpp>
-#include <objects/verlet/ball/ball.hpp>
-#include <objects/verlet/grid.hpp>
 #include <testing/scene.hpp>
 
 class FluidCreation
@@ -15,31 +13,19 @@ public:
         CircleCollider circle = Scene::create_open_circle(CIRCLE_POSITION, CIRCLE_RADIUS, CIRCLE_THICKNESS);
         LineCollider line(LINE_POSITION, LINE_LENGTH, LINE_ANGLE, LINE_WIDTH);
 
-        Scene scene;
-        scene.add_balls_over_time(BALLS);
-
-        // With the grid, only nearby balls are checked for collisions
-        Grid<VerletBall> grid(WINDOW_WIDTH, WINDOW_HEIGHT, GRID_CELL_SIZE);
-
-        auto update_ball = [&](VerletBall *ball)
+        auto draw_colliders = [&](sf::RenderWindow *window)
         {
-            ball->step_with_grid(&grid);
+            circle.draw(window);
+            line.draw(window);
+        };
+
+        auto apply_colliders = [&](VerletBall *ball)
+        {
             line.apply(ball);
             circle.apply(ball);
         };
 
-        auto draw_frame = [&]()
-        {
-            Utils::draw_background(&scene.window);
-            Utils::spawn_verlet_balls(&scene.balls);
-
-            circle.draw(&scene.window);
-            line.draw(&scene.window);
-            scene.update_balls(update_ball);
-            Utils::draw_verlet_balls(&scene.window, &scene.balls);
-        };
-
-        scene.run(draw_frame);
+        Scene::start(BALLS, draw_colliders, apply_colliders);
     }
 
 private:
@@ -59,8 +45,6 @@ private:
         .interval = 10,
         .random_color = false,
     };
-
-    static constexpr int GRID_CELL_SIZE = 16; // Twice the ball diameter
 };
 
 #endif // CREATIONS_VERLET_FLUID_HPP

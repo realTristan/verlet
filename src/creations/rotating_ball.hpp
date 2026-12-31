@@ -16,22 +16,27 @@ public:
         Text text("Rotating Ball", TEXT_POSITION, TEXT_SIZE);
 
         Scene scene;
-        scene.balls.push_back(new VerletBall(BALL_POSITION, BALL_RADIUS));
+        VerletBall *ball = scene.world.add_ball(BALL_POSITION, BALL_RADIUS);
 
-        auto update_ball = [&](VerletBall *ball)
+        auto push_ball = [&]()
         {
             RotatingBallCreation::rotate(ball, circle);
-            ball->step(&scene.balls);
+        };
+
+        auto apply_colliders = [&](VerletBall *ball)
+        {
             circle.apply(ball);
         };
 
         auto draw_frame = [&]()
         {
+            scene.drag_balls(sf::Mouse::Left);
+            scene.update(push_ball, apply_colliders);
+
             scene.window.clear(Colors::to_sf(BACKGROUND_COLOR));
             text.draw(&scene.window);
             circle.draw(&scene.window);
-            scene.update_balls(update_ball);
-            Utils::draw_verlet_balls(&scene.window, &scene.balls);
+            scene.draw_balls();
         };
 
         scene.run(draw_frame);

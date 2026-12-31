@@ -1,5 +1,7 @@
 #include <testing/verlet/ball/colliders/circle_closed.hpp>
 #include <testing/verlet/ball/colliders/circle_open.hpp>
+#include <testing/verlet/ball/colliders/rect_closed.hpp>
+#include <testing/verlet/ball/colliders/rect_open.hpp>
 #include <testing/verlet/ball/colliders/screen.hpp>
 #include <testing/verlet/ball/colliders/line.hpp>
 #include <testing/verlet/ball/ball.hpp>
@@ -10,6 +12,9 @@
 #include <creations/field_of_circles.hpp>
 #include <creations/rotating_ball.hpp>
 #include <creations/fluid.hpp>
+#include <creations/rope.hpp>
+#include <creations/cloth.hpp>
+#include <creations/soft_body.hpp>
 
 #include <iostream>
 #include <string>
@@ -26,12 +31,17 @@ static const Demo DEMOS[] = {
     {"circles", FieldOfCirclesCreation::start},
     {"fluid", FluidCreation::start},
     {"rotating", RotatingBallCreation::start},
+    {"rope", RopeCreation::start},
+    {"cloth", ClothCreation::start},
+    {"soft-body", SoftBodyCreation::start},
 
     // Testing
     {"line", LineTesting::start},
     {"ball", VerletBallTesting::start},
     {"open-circle", OpenCircleColliderTesting::start},
     {"closed-circle", ClosedCircleColliderTesting::start},
+    {"open-rect", OpenRectColliderTesting::start},
+    {"closed-rect", ClosedRectColliderTesting::start},
     {"line-collider", LineColliderTesting::start},
     {"screen-collider", ScreenColliderTesting::start},
     {"menu", MenuTesting::start},

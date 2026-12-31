@@ -60,19 +60,25 @@ public:
         return just_pressed && this->is_hovered(window);
     }
 
-private:
-    static constexpr int FONT_SIZE = 12;
+    // Set the color
+    void set_color(Color color)
+    {
+        this->color = color;
+    }
 
     // Check if the mouse is over the button
     bool is_hovered(sf::RenderWindow *window)
     {
-        sf::Vector2i mouse_position = sf::Mouse::getPosition(*window);
+        sf::Vector2f mouse_position = window->mapPixelToCoords(sf::Mouse::getPosition(*window));
         sf::Vector2f button_position = sf::Vector2f(this->position.x, this->position.y);
         sf::Vector2f button_size = sf::Vector2f(this->width, this->height);
         sf::FloatRect button_rect = sf::FloatRect(button_position, button_size);
 
         return button_rect.contains(mouse_position.x, mouse_position.y);
     }
+
+private:
+    static constexpr int FONT_SIZE = 12;
 
     sf::RectangleShape create_shape()
     {
