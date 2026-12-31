@@ -3,7 +3,7 @@
 Verlet is a physics engine built from scratch. It currently has Python (pygame) and C++ (SFML) implementations. The Python implementation can be found on my research GitHub account. (Simpson Computer Technologies Research)
 
 ### Lines of Code
-`3714`
+`2483`
 
 ### SFML Graphics Library
 Verlet uses SFML v2.6 for graphics. Eventually, it will transition to [CGL](https://github.com/realTristan/CGL), my custom OpenGL graphics library.
@@ -16,7 +16,7 @@ cmake -B out
 cmake --build out --config Release --target run
 ```
 
-If SFML 2.6 isn't installed, then CMake downloads and builds it. That takes a few minutes the first time.
+If SFML 2.6 isn't installed, then CMake downloads and builds SFML 2.6.2. SFML 3 has a different API, so it doesn't count. That takes a few minutes the first time.
 
 - **Windows**: Visual Studio 2022 or MinGW. For MinGW, add `-G "MinGW Makefiles"` to the first command.
 - **macOS**: `xcode-select --install`
