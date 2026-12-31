@@ -63,7 +63,7 @@ public:
 
 private:
     static constexpr int MARGIN = 10;
-    static constexpr int BUTTON_WIDTH = 105;
+    static constexpr int BUTTON_WIDTH = 90;
     static constexpr int BUTTON_HEIGHT = 35;
     static constexpr int BUTTON_SPACING = 50; // From the top of one button to the next
 
