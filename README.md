@@ -3,7 +3,7 @@
 Verlet is a physics engine built from scratch. It currently has Python (pygame) and C++ (SFML) implementations. The Python implementation can be found on my research GitHub account. (Simpson Computer Technologies Research)
 
 ### Lines of Code
-`2196`
+`3401`
 
 ### SFML Graphics Library
 Verlet uses SFML v2.6 for graphics. Eventually, it will transition to [CGL](https://github.com/realTristan/CGL), my custom OpenGL graphics library.
@@ -28,26 +28,47 @@ If SFML 2.6 isn't installed, then CMake downloads and builds SFML 2.6.2. SFML 3 
 - https://github.com/brechtsanders/winlibs_mingw/releases/download/13.1.0-16.0.5-11.0.0-msvcrt-r5/winlibs-x86_64-posix-seh-gcc-13.1.0-mingw-w64msvcrt-11.0.0-r5.7z
 
 # Demos
-Run one by its name, from the root of the repository (that's where the font is): `./out/verlet fluid` or `make DEMO=fluid`. Click to add more balls.
+Run one by its name, from the root of the repository (that's where the font is): `./out/verlet fluid` or `make DEMO=fluid`. Click to add more balls, and drag them with the right mouse button. In `rope`, `cloth` and `soft-body` drag with the left one. Pull the cloth hard enough and it rips.
 
-- `circles` (default), `fluid`, `rotating`
-- `line`, `ball`, `open-circle`, `closed-circle`, `line-collider`, `screen-collider`, `menu`, `grid`
+- `circles` (default), `fluid`, `rotating`, `rope`, `cloth`, `soft-body`
+- `line`, `ball`, `open-circle`, `closed-circle`, `open-rect`, `closed-rect`, `line-collider`, `screen-collider`, `menu`, `grid`
+
+`menu` has buttons to turn the colliders, a rope, a cloth and a soft body on and off.
+
+# How it works
+A `World` has balls, and sticks that keep two balls at the same distance. Ropes, cloth and soft bodies are made out of those (`Bodies`). Every step takes 1/120 of a second, no matter what the framerate is:
+
+1. Move every ball by its speed and gravity.
+2. Put the balls in a grid, so that only the ones close to each other are checked for collisions.
+3. Fix the sticks, collisions and colliders. Fixing one breaks the ones next to it a bit, so this is repeated 6 times.
+
+```cpp
+World world(800, 600);
+ScreenCollider screen(800, 600);
+
+Body rope = Bodies::create_rope(&world, Vec2D<float>(400, 50), Vec2D<float>(600, 50), 20);
+rope.balls.front()->is_pinned = true;
+
+world.step(FixedClock::TIME_STEP, [&](VerletBall *ball) { screen.apply(ball); });
+```
 
 # Tests
-The tests don't open a window: `make test`, or with CMake:
+The tests don't open a window. The drawing test is skipped if there isn't a screen: `make test`, or with CMake:
 
 ```
 cmake --build out --config Release
 ctest --test-dir out -C Release
 ```
 
-`make benchmark` compares the grid to checking every ball for collisions. These are the times for one physics step, on a Linux cloud machine:
+`make benchmark` compares checking every ball for collisions, the grid, and a `World` (which uses the grid too, but solves everything 6 times). These are the times for one physics step, on a Linux cloud machine:
 
-| Balls | Every ball | Grid |
-| --- | --- | --- |
-| 400 | 0.17 ms | 0.08 ms |
-| 1000 | 1.09 ms | 0.17 ms |
-| 5000 | 28.3 ms | 0.97 ms |
+| Balls | Every ball | Grid | World |
+| --- | --- | --- | --- |
+| 400 | 0.15 ms | 0.06 ms | 0.07 ms |
+| 1000 | 1.13 ms | 0.17 ms | 0.23 ms |
+| 5000 | 25.3 ms | 0.96 ms | 1.34 ms |
+
+All of the balls are drawn at once, instead of one at a time. The same machine doesn't have a graphics card, and there a frame with 2000 balls went from 144 ms to 7 ms.
 
 # Previews
 <img width="350" height="300" alt="Screenshot 2023-07-02 at 6 16 56 PM" src="https://github.com/realTristan/pyverlet/assets/75189508/1b873a68-162c-46ef-967f-6f6d1c39c3c1">
