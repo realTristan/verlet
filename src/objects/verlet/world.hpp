@@ -70,25 +70,6 @@ public:
         delete ball;
     }
 
-    // Find the oldest ball that isn't connected to anything. Returns null if there is none
-    VerletBall *find_loose_ball() const
-    {
-        for (VerletBall *ball : this->balls)
-        {
-            auto is_connected = [ball](const Stick &stick)
-            {
-                return stick.has_ball(ball);
-            };
-
-            if (std::none_of(this->sticks.begin(), this->sticks.end(), is_connected))
-            {
-                return ball;
-            }
-        }
-
-        return nullptr;
-    }
-
     // Delete everything
     void clear()
     {

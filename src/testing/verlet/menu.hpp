@@ -117,7 +117,8 @@ private:
 
         while (this->scene.world.balls.size() > BALLS.count + body_balls)
         {
-            VerletBall *oldest = this->scene.world.find_loose_ball();
+            VerletBall *oldest =
+                Bodies::find_loose_ball(this->scene.world, {&this->rope, &this->cloth, &this->soft_body});
 
             if (oldest == nullptr)
             {
@@ -161,8 +162,9 @@ private:
             this->line.draw(window);
         }
 
-        this->scene.draw_body(this->soft_body, PURPLE);
+        // The soft body covers the sticks that hold it up
         this->scene.draw_sticks();
+        this->scene.draw_body(this->soft_body, PURPLE);
         this->scene.draw_balls();
         this->menu.draw(window);
     }

@@ -122,10 +122,10 @@ public:
         return sqrt(this->x * this->x + this->y * this->y + this->z * this->z);
     }
 
-    // Get the vector and return the x and y as a tuple
-    std::tuple<T, T> get() const
+    // Get the vector and return the x, y and z as a tuple
+    std::tuple<T, T, T> get() const
     {
-        return std::make_tuple(this->x, this->y);
+        return std::make_tuple(this->x, this->y, this->z);
     }
 
     // Set everything to zero

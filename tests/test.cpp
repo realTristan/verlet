@@ -52,6 +52,7 @@ static void test_vectors()
 {
     CHECK(near(Vec2D<float>(3.0f, 4.0f).magnitude(), 5.0f));
     CHECK(near(Vec3D<float>(2.0f, 3.0f, 6.0f).magnitude(), 7.0f));
+    CHECK(Vec3D<int>(1, 2, 3).get() == std::make_tuple(1, 2, 3));
 }
 
 static void test_overlapping_balls()
@@ -561,6 +562,48 @@ static void test_cloth_rips()
     CHECK(world.sticks.size() < stick_count);
 }
 
+static void test_ripped_ball_belongs_to_cloth()
+{
+    // A ball that was ripped out doesn't have sticks anymore, but the cloth still deletes it
+    World world(800, 600);
+    Body cloth = Bodies::create_cloth(&world, Vec2D<float>(200.0f, 50.0f), 5, 5, 12.0f);
+    VerletBall *loose = world.add_ball(Vec2D<float>(500.0f, 50.0f), 4.0f);
+    cloth.balls.back()->is_pinned = true;
+    cloth.balls.back()->current_position += Vec2D<float>(500.0f, 400.0f);
+    step_in_box(&world, 60);
+
+    auto has_no_sticks = [&world](const VerletBall *ball)
+    {
+        auto is_connected = [ball](const Stick &stick)
+        {
+            return stick.has_ball(ball);
+        };
+
+        return std::none_of(world.sticks.begin(), world.sticks.end(), is_connected);
+    };
+
+    CHECK(std::any_of(cloth.balls.begin(), cloth.balls.end(), has_no_sticks));
+    CHECK(Bodies::find_loose_ball(world, {&cloth}) == loose);
+    cloth.remove_from(&world);
+    CHECK(world.balls.size() == 1);
+}
+
+static void test_tiny_bodies()
+{
+    // These don't have a size to divide by
+    World world(800, 600);
+    Vec2D<float> position = Vec2D<float>(400.0f, 300.0f);
+    CHECK(Bodies::create_rope(&world, position, position, 1).balls.size() == 1);
+    CHECK(Bodies::create_soft_box(&world, position, 1.0f).balls.size() == 4);
+    CHECK(Bodies::create_soft_circle(&world, position, 1.0f).balls.empty());
+    step_in_box(&world, 60);
+
+    for (VerletBall *ball : world.balls)
+    {
+        CHECK(std::isfinite(ball->current_position.x));
+    }
+}
+
 static float get_area(const std::vector<VerletBall *> &outline)
 {
     float area = 0.0f;
@@ -728,10 +771,10 @@ static void test_removing_balls()
     VerletBall *loose = world.add_ball(Vec2D<float>(100.0f, 100.0f), 5.0f);
     Body rope = Bodies::create_rope(&world, Vec2D<float>(200.0f, 100.0f), Vec2D<float>(300.0f, 100.0f), 5);
     step_in_box(&world, 1);
-    CHECK(world.find_loose_ball() == loose);
+    CHECK(Bodies::find_loose_ball(world, {&rope}) == loose);
 
     world.remove_ball(loose);
-    CHECK(world.find_loose_ball() == nullptr);
+    CHECK(Bodies::find_loose_ball(world, {&rope}) == nullptr);
     CHECK(!world.has_ball(loose));
 
     // The sticks go away with their balls
@@ -909,6 +952,8 @@ int main()
     test_sticks_converge();
     test_rope_hangs();
     test_cloth_rips();
+    test_ripped_ball_belongs_to_cloth();
+    test_tiny_bodies();
     test_soft_bodies_keep_their_shape();
     test_soft_bodies_collide();
 

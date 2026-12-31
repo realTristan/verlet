@@ -4,6 +4,7 @@
 #include <objects/verlet/world.hpp>
 #include <physics/vector2d.h>
 #include <utils/colors.hpp>
+#include <algorithm>
 #include <math.h>
 #include <vector>
 
@@ -14,6 +15,11 @@ struct Body
 
     // The balls around the outside, in order. This is empty if there is no inside
     std::vector<VerletBall *> outline;
+
+    bool has_ball(const VerletBall *ball) const
+    {
+        return std::find(this->balls.begin(), this->balls.end(), ball) != this->balls.end();
+    }
 
     // Delete all of the balls and sticks
     void remove_from(World *world)
@@ -41,7 +47,7 @@ public:
                             Color color = ORANGE)
     {
         Body rope;
-        Vec2D<float> spacing = (end - start) / (ball_count - 1);
+        Vec2D<float> spacing = (end - start) / std::max(ball_count - 1, 1);
 
         for (int i = 0; i < ball_count; i++)
         {
@@ -95,7 +101,7 @@ public:
                                 float ball_radius = 5.0f,
                                 Color color = GREEN)
     {
-        int balls_per_side = size / (ball_radius * 2.0f);
+        int balls_per_side = std::max<int>(size / (ball_radius * 2.0f), 1);
         float half_size = size / 2.0f;
         float spacing = size / balls_per_side;
         std::vector<Vec2D<float>> points;
@@ -165,6 +171,26 @@ public:
         }
 
         return Body{balls, balls};
+    }
+
+    // Find the oldest ball that isn't a part of any of the bodies. Returns null if there is
+    // none. A ball without sticks can still belong to a cloth that has ripped
+    static VerletBall *find_loose_ball(const World &world, const std::vector<const Body *> &bodies)
+    {
+        for (VerletBall *ball : world.balls)
+        {
+            auto has_ball = [ball](const Body *body)
+            {
+                return body->has_ball(ball);
+            };
+
+            if (std::none_of(bodies.begin(), bodies.end(), has_ball))
+            {
+                return ball;
+            }
+        }
+
+        return nullptr;
     }
 
 private:
