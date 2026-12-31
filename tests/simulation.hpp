@@ -24,26 +24,10 @@ public:
     std::unordered_map<VerletBall *, int> indices;
 
     Simulation(int ball_count)
-        : size(std::max(600, (int)(sqrt(ball_count) * RADIUS * 6))),
-          circle(Vec2D<float>(size / 2.0f, size / 2.0f), size / 2.0f - 10.0f), grid(size, size, RADIUS * 4)
+        : size(Simulation::get_size(ball_count)), circle(Simulation::create_circle(size)),
+          grid(size, size, CELL_SIZE)
     {
-        this->circle.disable_outside_collision();
-
-        // Start with rows of balls that don't touch, but aren't perfectly aligned
-        int columns = size * 0.6f / (RADIUS * 2.5f);
-
-        for (int i = 0; i < ball_count; i++)
-        {
-            float x = size * 0.2f + (i % columns) * RADIUS * 2.5f + (i / columns % 3);
-            float y = size * 0.3f + (i / columns) * RADIUS * 2.5f;
-            this->balls.push_back(new VerletBall(Vec2D<float>(x, y), RADIUS));
-        }
-
-        for (int i = 0; i < ball_count; i++)
-        {
-            this->indices[this->balls[i]] = i;
-        }
-
+        this->create_balls(ball_count);
         this->grid.fill(this->balls);
     }
 
@@ -61,27 +45,11 @@ public:
     // grid doesn't miss any collisions, then the result is the same down to the last bit
     void step_in_order()
     {
-        std::vector<VerletBall *> nearby;
-
         for (VerletBall *ball : this->balls)
         {
-            ball->accelerate(GRAVITY);
-            ball->update_position(TIME_STEP);
-            nearby.clear();
-            this->grid.for_each_neighbor(this->grid.put(ball),
-                                         [&nearby](Cell<VerletBall> *cell)
-            {
-                nearby.insert(nearby.end(), cell->objects.begin(), cell->objects.end());
-            });
+            this->move(ball);
 
-            std::sort(nearby.begin(),
-                      nearby.end(),
-                      [this](VerletBall *a, VerletBall *b)
-            {
-                return this->indices[a] < this->indices[b];
-            });
-
-            for (VerletBall *other : nearby)
+            for (VerletBall *other : this->find_nearby(this->grid.put(ball)))
             {
                 ball->handle_collision(other);
                 this->grid.put(other);
@@ -97,8 +65,7 @@ public:
     {
         for (VerletBall *ball : this->balls)
         {
-            ball->accelerate(GRAVITY);
-            ball->update_position(TIME_STEP);
+            this->move(ball);
 
             if (use_grid)
             {
@@ -124,11 +91,11 @@ public:
         {
             for (size_t j = i + 1; j < this->balls.size(); j++)
             {
-                float distance =
-                    (this->balls[i]->current_position - this->balls[j]->current_position).magnitude();
-                if (distance < RADIUS * 2.0f)
+                float overlap = this->get_overlap(this->balls[i], this->balls[j]);
+
+                if (overlap > 0.0f)
                 {
-                    total += 1.0f - distance / (RADIUS * 2.0f);
+                    total += overlap;
                     touching++;
                 }
             }
@@ -154,13 +121,99 @@ public:
     // around after the circle was applied, so they can be a bit over the edge
     bool all_inside()
     {
-        return std::all_of(this->balls.begin(),
-                           this->balls.end(),
-                           [this](VerletBall *ball)
+        float limit = this->circle.radius + DIAMETER;
+
+        for (VerletBall *ball : this->balls)
         {
-            return (ball->current_position - this->circle.position).magnitude() <=
-                   this->circle.radius + RADIUS * 2.0f;
-        });
+            Vec2D<float> offset = ball->current_position - this->circle.position;
+
+            if (offset.magnitude() > limit)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+private:
+    static constexpr float DIAMETER = RADIUS * 2.0f;
+    static constexpr int CELL_SIZE = RADIUS * 4.0f;
+    static constexpr int MIN_SIZE = 600;
+    static constexpr float MARGIN = 10.0f;
+
+    static int get_size(int ball_count)
+    {
+        int needed = sqrt(ball_count) * DIAMETER * 3.0f;
+
+        return std::max(needed, MIN_SIZE);
+    }
+
+    static CircleCollider create_circle(int size)
+    {
+        float center = size / 2.0f;
+        CircleCollider circle(Vec2D<float>(center, center), center - MARGIN);
+        circle.disable_outside_collision();
+
+        return circle;
+    }
+
+    // Create rows of balls that don't touch, but aren't perfectly aligned
+    void create_balls(int ball_count)
+    {
+        const float SPACING = RADIUS * 2.5f;
+        Vec2D<float> corner = Vec2D<float>(this->size * 0.2f, this->size * 0.3f);
+        int columns = this->size * 0.6f / SPACING;
+
+        for (int i = 0; i < ball_count; i++)
+        {
+            int column = i % columns;
+            int row = i / columns;
+            int shift = row % 3;
+
+            float x = corner.x + column * SPACING + shift;
+            float y = corner.y + row * SPACING;
+            VerletBall *ball = new VerletBall(Vec2D<float>(x, y), RADIUS);
+
+            this->balls.push_back(ball);
+            this->indices[ball] = i;
+        }
+    }
+
+    // Move a ball by its velocity and gravity
+    void move(VerletBall *ball)
+    {
+        ball->accelerate(GRAVITY);
+        ball->update_position(TIME_STEP);
+    }
+
+    // Get the balls in a cell and the ones around it, in the order that they were made
+    std::vector<VerletBall *> find_nearby(Cell<VerletBall> *cell)
+    {
+        std::vector<VerletBall *> nearby;
+
+        auto add_balls = [&nearby](Cell<VerletBall> *neighbor)
+        {
+            nearby.insert(nearby.end(), neighbor->objects.begin(), neighbor->objects.end());
+        };
+
+        auto is_older = [this](VerletBall *a, VerletBall *b)
+        {
+            return this->indices[a] < this->indices[b];
+        };
+
+        this->grid.for_each_neighbor(cell, add_balls);
+        std::sort(nearby.begin(), nearby.end(), is_older);
+
+        return nearby;
+    }
+
+    // Get how much two balls overlap. It's negative when they don't touch
+    float get_overlap(VerletBall *a, VerletBall *b)
+    {
+        float distance = (a->current_position - b->current_position).magnitude();
+
+        return 1.0f - distance / DIAMETER;
     }
 };
 
