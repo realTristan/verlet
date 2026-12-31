@@ -7,6 +7,7 @@
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
+#include <vector>
 
 class VerletBall : public VerletObject
 {
@@ -14,7 +15,7 @@ public:
     float radius;
     int point_count;
 
-    Cell<VerletBall> *grid_cell;
+    Cell<VerletBall> *grid_cell = nullptr;
 
     // Initialize the verlet object
     VerletBall(
@@ -35,10 +36,17 @@ public:
         this->grid_cell = grid_cell;
     }
 
-    // Draw the object
+    // Get the grid cell
+    Cell<VerletBall> *get_grid_cell()
+    {
+        return this->grid_cell;
+    }
+
+    // Draw the object. The position is the center of the ball
     void draw(sf::RenderWindow *window)
     {
         sf::CircleShape circle(this->radius);
+        circle.setOrigin(this->radius, this->radius);
         circle.setPosition(this->current_position.x, this->current_position.y);
         circle.setFillColor(Colors::to_sf(this->fill_color));
         circle.setOutlineColor(Colors::to_sf(this->outline_color));
@@ -47,26 +55,36 @@ public:
         window->draw(circle);
     }
 
-    // Handle collisions with other objects
-    void handle_collision(VerletBall *other_ball)
+    // Handle collisions with other objects. Returns true if they were touching
+    bool handle_collision(VerletBall *other_ball)
     {
+        // A ball can't collide with itself
+        if (this == other_ball)
+        {
+            return false;
+        }
+
         // Calculate the distance between the balls
         Vec2D<float> dist = this->current_position - other_ball->current_position;
 
-        // the vector magnitude of the ball
-        float magnitude = dist.magnitude() + 1.0e-9f;
+        // Most balls don't touch, so compare the squares before using sqrt
         float rad_sum = this->radius + other_ball->radius;
-        if (magnitude < rad_sum)
+        float squared = dist.x * dist.x + dist.y * dist.y;
+        if (squared < rad_sum * rad_sum)
         {
-            // Calculate the ball overlap (the amount the balls have overlapped)
-            Vec2D<float> overlap = dist / magnitude;
+            // Get the direction to push the balls in. If they are on the exact same
+            // spot there is no direction, so push them apart sideways
+            float magnitude = sqrt(squared);
+            Vec2D<float> overlap = magnitude > 0.0f ? dist / magnitude : Vec2D<float>(1.0f, 0.0f);
 
             // Update this balls position (move it to the side)
             this->current_position += overlap * 0.5f * (rad_sum - magnitude);
 
             // Update the other ball's position (move it to the opposite side)
             other_ball->current_position -= overlap * 0.5f * (rad_sum - magnitude);
+            return true;
         }
+        return false;
     }
 
     // Check if the ball is colliding with other balls
@@ -74,35 +92,41 @@ public:
     {
         for (VerletBall *other_ball : *balls)
         {
-            if (this == other_ball)
-            {
-                continue;
-            }
-
             // Handle the collision with the other ball
             this->handle_collision(other_ball);
         }
     }
 
-    // Update the ball
-    void update(sf::RenderWindow *window, std::vector<VerletBall *> *balls)
+    // Move the ball and handle its collisions, without drawing it. Use this for
+    // substeps, then draw the ball once per frame
+    void step(std::vector<VerletBall *> *balls)
     {
         this->accelerate(GRAVITY);
         this->update_position();
         this->collisions(balls);
-        this->draw(window);
     }
 
-    // Update without checking for collisions
-    void update_with_grid(sf::RenderWindow *window, Grid<VerletBall> *grid)
+    // Same as step, but only checks the balls in the surrounding grid cells
+    void step_with_grid(Grid<VerletBall> *grid)
     {
         this->accelerate(GRAVITY);
         this->update_position();
+        grid->put(this);
+        grid->find_collisions(this);
+    }
+
+    // Update and draw the ball
+    void update(sf::RenderWindow *window, std::vector<VerletBall *> *balls)
+    {
+        this->step(balls);
         this->draw(window);
-        if (this->grid_cell != nullptr)
-        {
-            grid->find_collisions(this->grid_cell);
-        }
+    }
+
+    // Update and draw the ball, using the grid to find its collisions
+    void update_with_grid(sf::RenderWindow *window, Grid<VerletBall> *grid)
+    {
+        this->step_with_grid(grid);
+        this->draw(window);
     }
 };
 

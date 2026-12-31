@@ -15,8 +15,8 @@ private:
     void handle_right_collision(VerletBall *ball) {
         // If the ball is outside the screen to the right
         if (ball->current_position.x + ball->radius > this->width_max) {
-            // Move the ball to the right edge
-            ball->current_position.x = this->width_max - ball->radius * 2.0f;
+            // Move the ball back so that it touches the right edge
+            ball->current_position.x = this->width_max - ball->radius;
         }
     }
 
@@ -25,7 +25,7 @@ private:
         // If the ball is outside the screen to the left
         if (ball->current_position.x - ball->radius < this->width_min) {
             // Move the ball to the left edge
-            ball->current_position.x = this->width_min + ball->radius * 2.0f;
+            ball->current_position.x = this->width_min + ball->radius;
         }
     }
 
@@ -34,7 +34,7 @@ private:
         // If the ball is outside the screen to the top
         if (ball->current_position.y - ball->radius < this->height_min) {
             // Move the ball to the top edge
-            ball->current_position.y = this->height_min + ball->radius * 2.0f;
+            ball->current_position.y = this->height_min + ball->radius;
         }
     }
 
@@ -43,7 +43,7 @@ private:
         // If the ball is outside the screen to the bottom
         if (ball->current_position.y + ball->radius > this->height_max) {
             // Move the ball to the bottom edge
-            ball->current_position.y = this->height_max - ball->radius * 2.0f;
+            ball->current_position.y = this->height_max - ball->radius;
         }
     }
 

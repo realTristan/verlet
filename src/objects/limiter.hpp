@@ -22,14 +22,17 @@ public:
         return current_objects < this->max_objects;
     }
 
-    // Pop object from array if over limit
+    // Pop the oldest object from the array if over limit. The popped object is
+    // deleted, so the objects have to be made with new
     template <typename T>
     void update(std::vector<T *> *objects, Grid<T> *grid = nullptr) {
-        if (objects->size() > this->max_objects) {
+        if ((int)objects->size() > this->max_objects) {
+            T *oldest = objects->at(0);
             if (grid != nullptr) {
-                grid->deprecate(objects->at(0));
+                grid->deprecate(oldest);
             }
             objects->erase(objects->begin());
+            delete oldest;
         }
     }
 };

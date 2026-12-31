@@ -4,6 +4,11 @@
 #include <physics/vector2d.h>
 #include <utils/colors.hpp>
 #include <utils/time.h>
+#include <algorithm>
+
+// The longest time step (in seconds). Without a limit, dragging the window or
+// a slow frame would shoot every object through the colliders.
+#define MAX_TIME_STEP 0.05f
 
 class VerletObject
 {
@@ -16,7 +21,7 @@ public:
     Color fill_color = WHITE;
     Color outline_color = WHITE;
 
-    float start_time;
+    double start_time;
     float outline_width;
 
     VerletObject(Vec2D<float> position, float outline_width = 1.0f, Color fill_color = WHITE, Color outline_color = WHITE)
@@ -26,6 +31,7 @@ public:
         this->acceleration = Vec2D<float>();
         this->velocity = Vec2D<float>();
         this->fill_color = fill_color;
+        this->outline_color = outline_color;
         this->start_time = Time::now();
         this->outline_width = outline_width;
     }
@@ -77,16 +83,23 @@ public:
     void update_position()
     {
         // Get the time difference (delta time)
-        float dt = Time::now() - this->start_time;
+        double now = Time::now();
+        float dt = std::min((float)(now - this->start_time), MAX_TIME_STEP);
+        this->start_time = now;
 
+        this->update_position(dt);
+    }
+
+    // Update the object's position using a fixed time step
+    void update_position(float dt)
+    {
         // Update the object's position
         this->velocity = this->calculate_velocity();
         this->prev_position = this->current_position.copy();
         this->current_position = this->calculate_displacement(dt);
 
-        // Reset the acceleration and start time
+        // Reset the acceleration
         this->acceleration.zero();
-        this->start_time = Time::now();
     }
 };
 

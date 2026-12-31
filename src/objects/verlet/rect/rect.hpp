@@ -7,6 +7,6 @@ class VerletRect : public VerletObject
 {
     int width;
     int height;
-}
+};
 
 #endif

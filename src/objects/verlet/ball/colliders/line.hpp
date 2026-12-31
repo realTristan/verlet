@@ -27,34 +27,65 @@ public:
     // Apply the Collider
     void apply(VerletBall *ball)
     {
-        float l_bound = this->start.x - ball->radius;
-        float r_bound = this->end.x + ball->radius;
+        // Get the direction of the line, going from left to right
+        Vec2D<float> direction = this->end - this->start;
+        float line_length = direction.magnitude();
+        if (line_length == 0.0f)
+        {
+            return;
+        }
+        direction /= line_length;
+        if (direction.x < 0.0f)
+        {
+            direction *= -1.0f;
+        }
 
-        // If the circle is past the lines bounds
-        if (ball->current_position.x < l_bound || ball->current_position.x > r_bound)
+        // The distance to the line, before and after the ball moved. It's positive
+        // above the line and negative below it
+        Vec2D<float> normal = Vec2D<float>(direction.y, -direction.x);
+        float prev_distance = this->dot(ball->prev_position - this->start, normal);
+        float distance = this->dot(ball->current_position - this->start, normal);
+
+        // Keep the ball on the side that it came from. The line is drawn upwards, so
+        // its width only matters above it
+        bool above = prev_distance >= 0.0f;
+        float target = above ? ball->radius + this->width : -ball->radius;
+        if (above ? distance >= target : distance <= target)
         {
             return;
         }
 
-        // Calculate the slope of the line
-        float slope = (this->start.y - this->end.y) / (this->start.x - this->end.x);
-
-        // Calculate the y intercept of the line
-        float y_int = this->start.y - slope * this->start.x;
-
-        // Calculate the y position of the ball
-        float y = slope * ball->current_position.x + y_int;
-
-        // If the ball is above/below the line
-        float y_above = ball->current_position.y + ball->radius + this->width + 3.0f;
-        float y_below = y + this->width + ball->radius;
-
-        // Check to make sure the ball is within the y_above and y_below bounds
-        if (y_above > y && ball->current_position.y < y_below)
+        // Get the point where the ball reached the line. A fast ball can already be on
+        // the other side of it
+        Vec2D<float> point = ball->current_position;
+        if ((distance >= 0.0f) != above)
         {
-            ball->current_position.y = y - ball->radius - this->width - 3.0f;
-            ball->current_position.x += slope * this->slope_multiplier;
+            float t = prev_distance / (prev_distance - distance);
+            point = ball->prev_position + (ball->current_position - ball->prev_position) * t;
         }
+
+        // If the ball is past the line's bounds
+        float start_along = this->dot(this->start, direction);
+        float end_along = this->dot(this->end, direction);
+        float along = this->dot(point, direction);
+        if (along < fmin(start_along, end_along) - ball->radius ||
+            along > fmax(start_along, end_along) + ball->radius)
+        {
+            return;
+        }
+
+        // Move the ball back onto the line, then push it down the slope
+        ball->current_position += normal * (target - distance);
+        if (above && direction.x > 0.0f)
+        {
+            ball->current_position.x += direction.y * this->slope_multiplier;
+        }
+    }
+
+private:
+    static float dot(const Vec2D<float> &a, const Vec2D<float> &b)
+    {
+        return a.x * b.x + a.y * b.y;
     }
 };
 

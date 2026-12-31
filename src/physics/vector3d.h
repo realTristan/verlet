@@ -103,7 +103,7 @@ public:
     // Get the magnitude of the vector
     T magnitude() const
     {
-        return sqrt(this->x * this->x + this->y * this->y);
+        return sqrt(this->x * this->x + this->y * this->y + this->z * this->z);
     }
 
     // Get the vector and return the x and y as a tuple

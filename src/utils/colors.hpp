@@ -48,7 +48,7 @@ public:
     // Generate a random rgb color
     static Color random_rgb()
     {
-        return Color(rand() % 255, rand() % 255, rand() % 255);
+        return Color(rand() % 256, rand() % 256, rand() % 256);
     }
 
     // Generate a random color from the constant colors
@@ -61,7 +61,7 @@ public:
     // Convert a Color object to a sf::Color object
     static sf::Color to_sf(Color color)
     {
-        return sf::Color(color.r, color.g, color.b);
+        return sf::Color(color.r, color.g, color.b, color.a);
     }
 };
 

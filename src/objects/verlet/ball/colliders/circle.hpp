@@ -107,7 +107,7 @@ public:
         sf::CircleShape circle(this->radius);
         circle.setOrigin(this->radius, this->radius);
         circle.setScale(this->scale.x, this->scale.y);
-        circle.setPosition(this->position.x + 4.0f, this->position.y + 3.0f);
+        circle.setPosition(this->position.x, this->position.y);
         circle.setFillColor(Colors::to_sf(this->fill_color));
         circle.setOutlineColor(Colors::to_sf(this->outline_color));
         circle.setOutlineThickness(this->outline_width);

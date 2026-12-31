@@ -1,8 +1,7 @@
 #ifndef VERLET_GRID_HPP
 #define VERLET_GRID_HPP
 
-#include <objects/verlet/ball/ball.hpp>
-#include <physics/vector2d.h>
+#include <algorithm>
 #include <vector>
 
 // A cell for the grid
@@ -27,7 +26,7 @@ public:
     // Get an object from the cell
     T *at(int index)
     {
-        if (index < 0 || index >= this->objects.size())
+        if (index < 0 || index >= this->size())
         {
             return nullptr;
         }
@@ -43,7 +42,7 @@ public:
     // Erase an object from the cell
     void erase(int index)
     {
-        if (index < 0 || index >= this->objects.size())
+        if (index < 0 || index >= this->size())
         {
             return;
         }
@@ -57,7 +56,11 @@ public:
     }
 };
 
-// A grid for the verlet objects
+// A grid for the verlet objects.
+//
+// Only objects in the same cell or in the 8 cells around it are checked for collisions,
+// so the cell size must be at least as big as the biggest object's diameter. Twice the
+// diameter works well: smaller cells miss collisions, bigger ones check more objects.
 template <typename T>
 class Grid
 {
@@ -65,6 +68,8 @@ public:
     int width;
     int height;
     int cell_size;
+    int columns;
+    int rows;
 
     std::vector<Cell<T> *> grid = std::vector<Cell<T> *>();
 
@@ -72,28 +77,38 @@ public:
     {
         this->width = width;
         this->height = height;
-        this->cell_size = cell_size;
+        this->cell_size = std::max(cell_size, 1);
+
+        // Round up so that the right and bottom edges are covered too
+        this->columns = std::max((width + this->cell_size - 1) / this->cell_size, 1);
+        this->rows = std::max((height + this->cell_size - 1) / this->cell_size, 1);
         this->reset();
+    }
+
+    // The grid owns its cells, so it can't be copied
+    Grid(const Grid &) = delete;
+    Grid &operator=(const Grid &) = delete;
+
+    ~Grid()
+    {
+        this->delete_cells();
     }
 
     // Reset the grid
     void reset()
     {
-        this->grid.clear();
-        this->grid = std::vector<Cell<T> *>(this->width * this->height / this->cell_size / this->cell_size);
-        for (int i = 0; i < this->grid.size(); i++)
+        this->delete_cells();
+        for (int i = 0; i < this->columns * this->rows; i++)
         {
-            this->grid[i] = new Cell<T>(i);
+            this->grid.push_back(new Cell<T>(i));
         }
     }
 
     // Deprecate an object from the grid
     void deprecate(T *obj)
     {
-        // Removing the object from the cell
-        int x = obj->current_position.x;
-        int y = obj->current_position.y;
-        Cell<T> *cell = this->get(x, y);
+        // Use the cell that the object was put in. It may have moved since then
+        Cell<T> *cell = obj->get_grid_cell();
         if (cell != nullptr)
         {
             for (int i = 0; i < cell->size(); i++)
@@ -113,24 +128,29 @@ public:
     // Get a cell from the grid
     Cell<T> *get(int x, int y)
     {
-        if (x > this->width || y > this->height || x < 0 || y < 0)
+        if (x < 0 || y < 0 || x >= this->width || y >= this->height)
         {
             return nullptr;
         }
-        return this->grid[x * y / this->cell_size / this->cell_size];
+        return this->grid[(y / this->cell_size) * this->columns + x / this->cell_size];
     }
 
-    // Put an object into the grid
+    // Get the cell that an object belongs in. Objects that are off the grid belong in
+    // the closest cell, so that they still collide with each other
+    Cell<T> *get_nearest(T *obj)
+    {
+        int x = std::clamp(obj->current_position.x, 0.0f, this->width - 1.0f);
+        int y = std::clamp(obj->current_position.y, 0.0f, this->height - 1.0f);
+        return this->get(x, y);
+    }
+
+    // Put an object into the grid, or move it if it's already in there
     Cell<T> *put(T *obj)
     {
-        // Getting the cell index
-        int x = obj->current_position.x;
-        int y = obj->current_position.y;
-
-        // Get the cell and update it
-        Cell<T> *cell = this->get(x, y);
-        if (cell != nullptr)
+        Cell<T> *cell = this->get_nearest(obj);
+        if (cell != obj->get_grid_cell())
         {
+            this->deprecate(obj);
             cell->push_back(obj);
             obj->set_grid_cell(cell);
         }
@@ -146,63 +166,64 @@ public:
         }
     }
 
-    // Find all the collisions for each cell in the grid
-    void find_collisions(Cell<T> *current_cell)
+    // Call a function with a cell and each of the cells around it
+    template <typename F>
+    void for_each_neighbor(Cell<T> *cell, F function)
     {
-        // Check collisions in the current cell
-        check_collisions(current_cell, current_cell);
-
-        // FIX THIS
-        /* Check all the cells around the current cell
-        int x = current_cell->index % (this->width * this->height / this->cell_size);
-        int y = current_cell->index / (this->width * this->height / this->cell_size);
-        for (int i = -1; i <= 1; i++)
+        if (cell == nullptr)
         {
-            int new_x = x + i * this->cell_size;
-            if (new_x < 0 || new_x >= this->width / this->cell_size)
+            return;
+        }
+
+        int x = cell->index % this->columns;
+        int y = cell->index / this->columns;
+        for (int row = std::max(y - 1, 0); row <= std::min(y + 1, this->rows - 1); row++)
+        {
+            for (int column = std::max(x - 1, 0); column <= std::min(x + 1, this->columns - 1); column++)
             {
-                continue;
+                function(this->grid[row * this->columns + column]);
             }
-            for (int j = -1; j <= 1; j++)
-            {
-                int new_y = y + j * this->cell_size;
-                if (new_y < 0 || new_y >= this->height / this->cell_size)
-                {
-                    continue;
-                }
-                Cell<T> *other_cell = this->get(new_x, new_y);
-                if (other_cell != nullptr)
-                {
-                    check_collisions(current_cell, other_cell);
-                }
-            }
-        }*/
+        }
     }
 
-    // Update a cell
+    // Find all the collisions for each object in a cell
+    void find_collisions(Cell<T> *current_cell)
+    {
+        this->for_each_neighbor(current_cell, [this, current_cell](Cell<T> *other_cell) {
+            this->check_collisions(current_cell, other_cell);
+        });
+    }
+
+    // Find all the collisions for a single object
+    void find_collisions(T *obj)
+    {
+        this->moved.clear();
+        this->for_each_neighbor(obj->get_grid_cell(), [this, obj](Cell<T> *other_cell) {
+            for (T *other : other_cell->objects)
+            {
+                // Wait before moving the other object, since its cell is being iterated
+                if (obj->handle_collision(other) && this->get_nearest(other) != other_cell)
+                {
+                    this->moved.push_back(other);
+                }
+            }
+        });
+
+        // Update the cells
+        for (T *other : this->moved)
+        {
+            this->put(other);
+        }
+        this->put(obj);
+    }
+
+    // Update a cell, moving the objects that have left it
     void update_cell(Cell<T> *cell)
     {
-        // Iterate over all the objects in the other cell
-        int tot_popped = 0;
-        for (int i = 0; i < cell->size(); i++)
+        // Go backwards, since moving an object erases it from the cell
+        for (int i = cell->size() - 1; i >= 0; i--)
         {
-            int index = i + tot_popped;
-            if (index >= cell->size())
-            {
-                return;
-            }
-
-            // Get the object
-            T *obj = cell->at(index);
-
-            // Update the cell and grid
-            int prev_len = cell->size();
-            cell->erase(index);
-            if (cell->size() != prev_len)
-            {
-                tot_popped++;
-                this->put(obj);
-            }
+            this->put(cell->at(i));
         }
     }
 
@@ -217,15 +238,10 @@ public:
     void check_collisions(Cell<T> *current_cell, Cell<T> *other_cell)
     {
         // Iterate over all the objects in the current cell and the other cell
-        for (int i = 0; i < current_cell->size(); i++)
+        for (T *obj_1 : current_cell->objects)
         {
-            for (int j = 0; j < other_cell->size(); j++)
+            for (T *obj_2 : other_cell->objects)
             {
-                // Get the objects
-                T *obj_1 = current_cell->at(i);
-                T *obj_2 = other_cell->at(j);
-
-                // Check for collisions
                 obj_1->handle_collision(obj_2);
             }
         }
@@ -233,6 +249,25 @@ public:
         // Update the cells
         this->update(current_cell, other_cell);
     }
+
+private:
+    // The objects that have to change cells. Kept here to avoid allocating every time
+    std::vector<T *> moved;
+
+    // Delete the cells. The objects belong to whoever made them, but they can't
+    // keep pointing at a cell that is gone
+    void delete_cells()
+    {
+        for (Cell<T> *cell : this->grid)
+        {
+            for (T *obj : cell->objects)
+            {
+                obj->set_grid_cell(nullptr);
+            }
+            delete cell;
+        }
+        this->grid.clear();
+    }
 };
 
-#endif
+#endif // VERLET_GRID_HPP
