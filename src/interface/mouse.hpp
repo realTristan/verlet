@@ -1,6 +1,7 @@
 #ifndef INTERFACE_MOUSE_HPP
 #define INTERFACE_MOUSE_HPP
 
+#include <interface/mouse_input.hpp>
 #include <objects/verlet/world.hpp>
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
@@ -11,22 +12,18 @@ class MouseDrag
 public:
     // Grab the closest ball when the button gets pressed, and let go of it when it's
     // released. Call this once per frame
-    void update(sf::RenderWindow *window, World *world, sf::Mouse::Button button)
+    void update(sf::RenderWindow *window, World *world, const MouseInput &mouse, sf::Mouse::Button button)
     {
-        bool is_down = sf::Mouse::isButtonPressed(button);
-        bool just_pressed = is_down && !this->was_down;
-        this->was_down = is_down;
-
         this->position = MouseDrag::get_position(window);
         this->forget_deleted_ball(world);
 
-        if (just_pressed && MouseDrag::is_inside(window))
-        {
-            this->grab(world->find_ball(this->position, MAX_GRAB_DISTANCE));
-        }
-        else if (!is_down)
+        if (!mouse.is_down(button))
         {
             this->release();
+        }
+        else if (mouse.was_pressed(button))
+        {
+            this->grab(world->find_ball(this->position, MAX_GRAB_DISTANCE));
         }
     }
 
@@ -53,8 +50,13 @@ public:
         }
     }
 
-    // Move the ball towards the mouse. Call this after every step
-    void pull(const World *world)
+    // Move the ball towards the mouse. Call this after every step.
+    //
+    // The world ignores the colliders of pinned balls, so this calls apply_colliders(ball).
+    // Without it the ball could be dragged through a wall, which shoots it back once it's
+    // released
+    template <typename Apply>
+    void pull(const World *world, Apply apply_colliders)
     {
         this->forget_deleted_ball(world);
 
@@ -62,6 +64,7 @@ public:
         {
             Vec2D<float> offset = this->position - this->ball->current_position;
             this->ball->current_position += offset * PULL_SPEED;
+            apply_colliders(this->ball);
         }
     }
 
@@ -96,7 +99,6 @@ private:
     Vec2D<float> position;
     VerletBall *ball = nullptr;
     bool was_pinned = false;
-    bool was_down = false;
 
     // The ball can get deleted while it's being dragged
     void forget_deleted_ball(const World *world)

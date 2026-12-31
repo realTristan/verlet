@@ -8,6 +8,7 @@
 #include <physics/vector2d.h>
 #include <objects/limiter.hpp>
 #include <interface/mouse.hpp>
+#include <interface/mouse_input.hpp>
 #include <testing/events.hpp>
 #include <testing/config.hpp>
 #include <testing/utils.hpp>
@@ -33,6 +34,7 @@ class Scene
 {
 public:
     sf::RenderWindow window;
+    MouseInput mouse;
     World world = World(WINDOW_WIDTH, WINDOW_HEIGHT);
 
     Scene() : window(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE)
@@ -58,7 +60,8 @@ public:
 
         auto draw_frame = [&]()
         {
-            scene.add_balls(settings);
+            scene.add_due_balls();
+            scene.add_ball_on_click(settings, apply_colliders);
             scene.limit_balls(limiter);
             scene.drag_balls(sf::Mouse::Right);
             scene.update(apply_colliders);
@@ -79,7 +82,7 @@ public:
 
         while (this->window.isOpen())
         {
-            Events::check_close(&this->window);
+            Events::handle(&this->window, &this->mouse);
             draw_frame();
             this->window.display();
         }
@@ -108,11 +111,11 @@ public:
         {
             before_step();
             this->world.step(FixedClock::TIME_STEP, apply_colliders);
-            this->drag.pull(&this->world);
+            this->drag.pull(&this->world, apply_colliders);
         }
     }
 
-    // Start adding balls. They are added by add_balls
+    // Start adding balls. They are added by add_due_balls
     void add_balls_over_time(const BallSettings &settings)
     {
         Utils::auto_add_verlet_balls(&this->world.balls,
@@ -125,15 +128,29 @@ public:
                                      settings.color);
     }
 
-    // Add the balls that are due, and a ball where the mouse is clicked
-    void add_balls(const BallSettings &settings)
+    // Add the balls that are due
+    void add_due_balls()
     {
         Utils::spawn_verlet_balls(&this->world.balls);
+    }
 
-        if (MouseDrag::is_inside(&this->window))
+    // Add a ball where the mouse is clicked
+    template <typename Apply>
+    void add_ball_on_click(const BallSettings &settings, Apply apply_colliders)
+    {
+        VerletBall *ball = Utils::add_verlet_ball_on_click(&this->window,
+                                                           this->mouse,
+                                                           &this->world.balls,
+                                                           settings.radius,
+                                                           settings.random_color,
+                                                           settings.color);
+
+        // Start on the right side of the colliders. Otherwise the first step moves the ball
+        // there, which shoots it across the window
+        if (ball != nullptr)
         {
-            Utils::add_verlet_ball_on_click(
-                &this->window, &this->world.balls, settings.radius, settings.random_color, settings.color);
+            apply_colliders(ball);
+            ball->stop();
         }
     }
 
@@ -149,7 +166,7 @@ public:
     // Drag balls with a mouse button
     void drag_balls(sf::Mouse::Button button)
     {
-        this->drag.update(&this->window, &this->world, button);
+        this->drag.update(&this->window, &this->world, this->mouse, button);
     }
 
     void draw_balls()

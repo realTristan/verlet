@@ -48,10 +48,17 @@ private:
         this->toggle(this->menu.cloth_button, &this->cloth, MenuTesting::create_cloth);
         this->toggle(this->menu.soft_body_button, &this->soft_body, MenuTesting::create_soft_body);
 
+        this->scene.add_due_balls();
+
         // Clicking a button shouldn't add a ball behind it
         if (!this->menu.is_hovered(&this->scene.window))
         {
-            this->scene.add_balls(BALLS);
+            auto apply_colliders = [this](VerletBall *ball)
+            {
+                this->apply_colliders(ball);
+            };
+
+            this->scene.add_ball_on_click(BALLS, apply_colliders);
         }
 
         this->scene.drag_balls(sf::Mouse::Right);
@@ -61,7 +68,7 @@ private:
     // Flip a setting when its button is clicked
     void toggle(Button *button, bool *setting)
     {
-        if (button->is_clicked(&this->scene.window))
+        if (button->is_clicked(&this->scene.window, this->scene.mouse))
         {
             *setting = !*setting;
         }
@@ -72,7 +79,7 @@ private:
     // Create or delete a body when its button is clicked
     void toggle(Button *button, Body *body, Body (*create)(World *world))
     {
-        if (button->is_clicked(&this->scene.window))
+        if (button->is_clicked(&this->scene.window, this->scene.mouse))
         {
             if (body->balls.empty())
             {
@@ -129,19 +136,24 @@ private:
         }
     }
 
+    void apply_colliders(VerletBall *ball)
+    {
+        if (this->show_circle)
+        {
+            this->circle.apply(ball);
+        }
+
+        if (this->show_line)
+        {
+            this->line.apply(ball);
+        }
+    }
+
     void update()
     {
         auto apply_colliders = [this](VerletBall *ball)
         {
-            if (this->show_circle)
-            {
-                this->circle.apply(ball);
-            }
-
-            if (this->show_line)
-            {
-                this->line.apply(ball);
-            }
+            this->apply_colliders(ball);
         };
 
         this->scene.update(apply_colliders);

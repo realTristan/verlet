@@ -9,6 +9,7 @@
 #include <objects/verlet/renderer.hpp>
 #include <objects/verlet/world.hpp>
 #include <interface/mouse.hpp>
+#include <interface/mouse_input.hpp>
 #include <objects/limiter.hpp>
 #include <physics/vector3d.h>
 #include <testing/utils.hpp>
@@ -17,6 +18,7 @@
 #include <iostream>
 #include <random>
 #include <set>
+#include <thread>
 #include <utility>
 
 static int failures = 0;
@@ -817,10 +819,77 @@ static void test_dragging()
     CHECK(ball->current_position.y > 100.0f);
 
     // The ball can get deleted while it's being held
+    auto ignore = [](VerletBall *)
+    {
+    };
+
     drag.grab(ball);
     world.remove_ball(ball);
-    drag.pull(&world);
+    drag.pull(&world, ignore);
     CHECK(!drag.is_dragging());
+}
+
+static void test_dragging_into_a_wall()
+{
+    // The mouse is in the corner, where the ball doesn't fit
+    World world(800, 600);
+    VerletBall *ball = world.add_ball(Vec2D<float>(100.0f, 100.0f), 20.0f);
+    ScreenCollider box = BOX;
+    MouseDrag drag;
+    drag.grab(ball);
+
+    auto apply_colliders = [&box](VerletBall *ball)
+    {
+        box.apply(ball);
+    };
+
+    for (int i = 0; i < 100; i++)
+    {
+        step_in_box(&world, 1);
+        drag.pull(&world, apply_colliders);
+    }
+
+    // It doesn't get shot away from the wall when it's released
+    CHECK(near(ball->current_position, Vec2D<float>(20.0f, 20.0f)));
+    drag.release();
+    step_in_box(&world, 10);
+    CHECK(near(ball->current_position.x, 20.0f));
+    CHECK(near(ball->current_position.y, 20.0f, 10.0f));
+}
+
+static sf::Event create_mouse_event(sf::Event::EventType type, sf::Mouse::Button button)
+{
+    sf::Event event = {};
+    event.type = type;
+    event.mouseButton.button = button;
+
+    return event;
+}
+
+static void test_mouse_input()
+{
+    MouseInput mouse;
+    mouse.handle_event(create_mouse_event(sf::Event::MouseButtonPressed, sf::Mouse::Left));
+    CHECK(mouse.was_pressed(sf::Mouse::Left));
+    CHECK(mouse.is_down(sf::Mouse::Left));
+    CHECK(!mouse.was_pressed(sf::Mouse::Right));
+
+    // Holding it isn't another click
+    mouse.start_frame();
+    CHECK(!mouse.was_pressed(sf::Mouse::Left));
+    CHECK(mouse.is_down(sf::Mouse::Left));
+
+    // A click that is shorter than a frame still counts
+    mouse.handle_event(create_mouse_event(sf::Event::MouseButtonPressed, sf::Mouse::Right));
+    mouse.handle_event(create_mouse_event(sf::Event::MouseButtonReleased, sf::Mouse::Right));
+    CHECK(mouse.was_pressed(sf::Mouse::Right));
+    CHECK(!mouse.is_down(sf::Mouse::Right));
+
+    // The button doesn't get stuck when another window is opened
+    sf::Event lost_focus = {};
+    lost_focus.type = sf::Event::LostFocus;
+    mouse.handle_event(lost_focus);
+    CHECK(!mouse.is_down(sf::Mouse::Left));
 }
 
 static void test_open_rect()
@@ -914,6 +983,14 @@ static void test_spawner_and_limiter()
     Utils::spawn_verlet_balls(&balls);
     CHECK(balls.size() == 5);
 
+    // It doesn't catch up after a pause, or all of the balls would be on the same spot
+    std::vector<VerletBall *> late_balls;
+    Utils::auto_add_verlet_balls(&late_balls, Vec2D<float>(10.0f, 10.0f), 5, 5.0f, 100);
+    std::this_thread::sleep_for(std::chrono::milliseconds(350));
+    Utils::spawn_verlet_balls(&late_balls);
+    CHECK(late_balls.size() == 1);
+    Utils::delete_verlet_balls(&late_balls);
+
     // The limiter removes one ball at a time, from the grid too
     Grid<VerletBall> grid(100, 100, 20);
     ObjectLimiter limiter(3);
@@ -961,6 +1038,8 @@ int main()
     test_big_balls();
     test_removing_balls();
     test_dragging();
+    test_dragging_into_a_wall();
+    test_mouse_input();
     test_clock();
     test_framerate_does_not_matter();
 

@@ -2,6 +2,7 @@
 #define INTERFACE_COMPONENTS_BUTTON_HPP
 
 #include <interface/components/text.hpp>
+#include <interface/mouse_input.hpp>
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
@@ -15,7 +16,6 @@ private:
     int width;
     int height;
     Color color = WHITE;
-    bool mouse_was_down = false;
 
 public:
     Button()
@@ -48,16 +48,11 @@ public:
         this->text = text;
     }
 
-    // Check if the button is clicked. This is only true once per click no matter how
-    // long the mouse is held down, so call it exactly once per frame
-    bool is_clicked(sf::RenderWindow *window)
+    // Check if the button is clicked. This is only true once per click, no matter how long the
+    // mouse is held down
+    bool is_clicked(sf::RenderWindow *window, const MouseInput &mouse)
     {
-        // Only count the frame that the mouse went down in
-        bool mouse_down = sf::Mouse::isButtonPressed(sf::Mouse::Left);
-        bool just_pressed = mouse_down && !this->mouse_was_down;
-        this->mouse_was_down = mouse_down;
-
-        return just_pressed && this->is_hovered(window);
+        return mouse.was_pressed(sf::Mouse::Left) && this->is_hovered(window);
     }
 
     // Set the color

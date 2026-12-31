@@ -2,6 +2,7 @@
 #define INTERFACE_COMPONENTS_BUTTONS_LIST_HPP
 
 #include <interface/components/button.hpp>
+#include <interface/mouse_input.hpp>
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
@@ -64,7 +65,7 @@ public:
         ButtonList<T> bl = ...
 
         // Clicked indices
-        vector<int> indices = bl.get_clicked_indices(window);
+        vector<int> indices = bl.get_clicked_indices(window, mouse);
 
         // Iterate over them
         for (int index : indices)
@@ -73,13 +74,13 @@ public:
         }
 
     */
-    std::vector<int> get_clicked_indices(sf::RenderWindow *window)
+    std::vector<int> get_clicked_indices(sf::RenderWindow *window, const MouseInput &mouse)
     {
         std::vector<int> clicked_indices;
 
         for (size_t i = 0; i < this->buttons.size(); i++)
         {
-            if (this->buttons[i]->is_clicked(window))
+            if (this->buttons[i]->is_clicked(window, mouse))
             {
                 clicked_indices.push_back(i);
             }

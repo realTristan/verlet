@@ -11,6 +11,10 @@ public:
     // Seconds
     static constexpr double TIME_STEP = 1.0 / 120.0;
 
+    // Go into slow motion after this. Otherwise a slow computer would have to do more
+    // steps every frame, which makes the frames even slower
+    static constexpr double MAX_FRAME_TIME = 0.05;
+
     // Add the time that a frame took. Returns how many steps have to be done for it
     int advance(double elapsed)
     {
@@ -30,10 +34,6 @@ public:
     }
 
 private:
-    // Go into slow motion after this. Otherwise a slow computer would have to do more
-    // steps every frame, which makes the frames even slower
-    static constexpr double MAX_FRAME_TIME = 0.05;
-
     double remaining = 0.0;
 };
 

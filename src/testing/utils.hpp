@@ -1,13 +1,17 @@
 #ifndef TESTING_UTILS_HPP
 #define TESTING_UTILS_HPP
 
+#include <interface/mouse.hpp>
+#include <interface/mouse_input.hpp>
 #include <objects/verlet/ball/ball.hpp>
 #include <objects/verlet/renderer.hpp>
 #include <physics/vector2d.h>
 #include <testing/config.hpp>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
+#include <utils/fixed_clock.hpp>
 #include <utils/time.h>
+#include <algorithm>
 #include <vector>
 
 typedef std::vector<VerletBall *> VerletBallVector;
@@ -21,7 +25,7 @@ public:
     static void auto_add_verlet_balls(std::vector<VerletBall *> *balls,
                                       Vec2D<float> ball_vector,
                                       int ball_count,
-                                      int ball_radius,
+                                      float ball_radius,
                                       int interval = 100,
                                       Vec2D<float> offset = Vec2D<float>(0, 0),
                                       bool random_color = false,
@@ -48,6 +52,10 @@ public:
 
         for (Spawner &spawner : spawners())
         {
+            // Don't catch up after a long pause, e.g. when the window was dragged. All of the
+            // balls would be in the same spot, and shoot away from each other
+            spawner.next_time = std::max(spawner.next_time, now - FixedClock::MAX_FRAME_TIME);
+
             while (spawner.balls == balls && spawner.is_due(now))
             {
                 Vec2D<float> position = spawner.ball_vector + spawner.offset * spawner.added;
@@ -90,22 +98,26 @@ public:
         Renderer::draw_balls(window, *balls);
     }
 
-    // Add a ball on click
-    static void add_verlet_ball_on_click(sf::RenderWindow *window,
-                                         std::vector<VerletBall *> *balls,
-                                         int ball_radius,
-                                         bool random_color = false,
-                                         Color ball_color = CYAN)
+    // Add a ball on click, and more of them while the button is held down. Returns null if
+    // there is no new ball
+    static VerletBall *add_verlet_ball_on_click(sf::RenderWindow *window,
+                                                const MouseInput &mouse,
+                                                std::vector<VerletBall *> *balls,
+                                                float ball_radius,
+                                                bool random_color = false,
+                                                Color ball_color = CYAN)
     {
-        if (!sf::Mouse::isButtonPressed(sf::Mouse::Left))
+        // A click can be so short that the button is already up again
+        bool is_clicking = mouse.is_down(sf::Mouse::Left) || mouse.was_pressed(sf::Mouse::Left);
+
+        if (!is_clicking || !MouseDrag::is_inside(window))
         {
-            return;
+            return nullptr;
         }
 
-        // The window can be resized, so this isn't always the same as the pixel
-        sf::Vector2f mouse = window->mapPixelToCoords(sf::Mouse::getPosition(*window));
-        Vec2D<float> position = Vec2D<float>(mouse.x, mouse.y);
-        add_verlet_ball(balls, position, ball_radius, pick_color(random_color, ball_color));
+        Color color = pick_color(random_color, ball_color);
+
+        return add_verlet_ball(balls, MouseDrag::get_position(window), ball_radius, color);
     }
 
     // Draw the background
@@ -159,14 +171,16 @@ private:
     }
 
     // Create a ball and add it to the array
-    static void add_verlet_ball(std::vector<VerletBall *> *balls,
-                                Vec2D<float> position,
-                                int radius,
-                                Color color)
+    static VerletBall *add_verlet_ball(std::vector<VerletBall *> *balls,
+                                       Vec2D<float> position,
+                                       float radius,
+                                       Color color)
     {
         VerletBall *ball = new VerletBall(position, radius);
         ball->set_fill_color(color);
         balls->push_back(ball);
+
+        return ball;
     }
 
     // The settings for a group of balls that get added over time
@@ -175,7 +189,7 @@ private:
         std::vector<VerletBall *> *balls = nullptr;
         Vec2D<float> ball_vector;
         int ball_count = 0;
-        int ball_radius = 0;
+        float ball_radius = 0.0f;
         double interval = 0.0;
         Vec2D<float> offset;
         bool random_color = false;
