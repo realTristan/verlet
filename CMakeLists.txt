@@ -23,7 +23,8 @@ else()
     set(BUILD_SHARED_LIBS OFF)
     set(SFML_BUILD_AUDIO OFF CACHE BOOL "" FORCE)
     set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
-    FetchContent_Declare(SFML URL https://github.com/SFML/SFML/archive/refs/tags/2.6.2.tar.gz)
+    FetchContent_Declare(SFML URL https://github.com/SFML/SFML/archive/refs/tags/2.6.2.tar.gz
+        URL_HASH SHA256=15ff4d608a018f287c6a885db0a2da86ea389e516d2323629e4d4407a7ce047f)
     FetchContent_MakeAvailable(SFML)
 endif()
 
