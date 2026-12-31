@@ -1,6 +1,9 @@
-// Compares checking every ball for collisions against using the grid
+// Compares checking every ball for collisions against using the grid, and against a World.
+// The world also uses the grid, but it solves the collisions a few times per step
 
 #include "simulation.hpp"
+
+#include <objects/verlet/world.hpp>
 
 #include <cstdio>
 
@@ -30,15 +33,50 @@ static double time_steps(int ball_count, bool use_grid, int steps)
     return seconds * 1000.0 / steps;
 }
 
+// Same as above, but with a world. It gets the balls from a simulation, so that the piles
+// are the same
+static double time_world_steps(int ball_count, int steps)
+{
+    Simulation simulation(ball_count);
+    World world(simulation.size, simulation.size);
+
+    for (VerletBall *ball : simulation.balls)
+    {
+        world.add_ball(ball->current_position, ball->radius);
+    }
+
+    auto apply_circle = [&](VerletBall *ball)
+    {
+        simulation.circle.apply(ball);
+    };
+
+    for (int i = 0; i < SETTLE_STEPS; i++)
+    {
+        world.step(Simulation::TIME_STEP, apply_circle);
+    }
+
+    double start = Time::now();
+
+    for (int i = 0; i < steps; i++)
+    {
+        world.step(Simulation::TIME_STEP, apply_circle);
+    }
+
+    double seconds = Time::now() - start;
+
+    return seconds * 1000.0 / steps;
+}
+
 int main()
 {
-    printf("%8s %14s %14s %9s\n", "balls", "every ball", "grid", "speedup");
+    printf("%8s %14s %14s %14s\n", "balls", "every ball", "grid", "world");
 
     for (int ball_count : {100, 400, 1000, 2000, 5000})
     {
         double slow = time_steps(ball_count, false, SLOW_STEPS);
         double fast = time_steps(ball_count, true, GRID_STEPS);
-        printf("%8d %11.3f ms %11.3f ms %8.1fx\n", ball_count, slow, fast, slow / fast);
+        double world = time_world_steps(ball_count, GRID_STEPS);
+        printf("%8d %11.3f ms %11.3f ms %11.3f ms\n", ball_count, slow, fast, world);
     }
 
     return 0;
