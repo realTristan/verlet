@@ -5,6 +5,7 @@
 
 class VerletRect : public VerletObject
 {
+public:
     int width;
     int height;
 };
