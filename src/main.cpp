@@ -23,42 +23,45 @@ struct Demo
 // Run with the name of a demo, e.g. "main fluid". Without a name, the first one is started
 int main(int argc, char **argv)
 {
-    const Demo demos[] = {
-        ///////////////////
-        //   CREATIONS   //
-        ///////////////////
-        {"circles", FieldOfCirclesCreation::start},
-        {"fluid", FluidCreation::start},
-        {"rotating", RotatingBallCreation::start},
+    const Demo demos[] = {///////////////////
+                          //   CREATIONS   //
+                          ///////////////////
+                          {"circles", FieldOfCirclesCreation::start},
+                          {"fluid", FluidCreation::start},
+                          {"rotating", RotatingBallCreation::start},
 
-        ///////////////////
-        //    TESTING    //
-        ///////////////////
-        {"line", LineTesting::start},
-        {"ball", VerletBallTesting::start},
-        {"open-circle", OpenCircleColliderTesting::start},
-        {"closed-circle", ClosedCircleColliderTesting::start},
-        {"line-collider", LineColliderTesting::start},
-        {"screen-collider", ScreenColliderTesting::start},
-        {"menu", MenuTesting::start},
-        {"grid", GridTesting::start}};
+                          ///////////////////
+                          //    TESTING    //
+                          ///////////////////
+                          {"line", LineTesting::start},
+                          {"ball", VerletBallTesting::start},
+                          {"open-circle", OpenCircleColliderTesting::start},
+                          {"closed-circle", ClosedCircleColliderTesting::start},
+                          {"line-collider", LineColliderTesting::start},
+                          {"screen-collider", ScreenColliderTesting::start},
+                          {"menu", MenuTesting::start},
+                          {"grid", GridTesting::start}};
 
     std::string name = argc > 1 ? argv[1] : demos[0].name;
+
     for (const Demo &demo : demos)
     {
         if (demo.name == name)
         {
             demo.start();
+
             return 0;
         }
     }
 
-    std::cerr << "Unknown demo: " << name << std::endl
-              << "The demos are:";
+    std::cerr << "Unknown demo: " << name << std::endl << "The demos are:";
+
     for (const Demo &demo : demos)
     {
         std::cerr << " " << demo.name;
     }
+
     std::cerr << std::endl;
+
     return 1;
 }

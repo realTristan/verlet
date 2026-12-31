@@ -15,15 +15,14 @@ class Utils
 public:
     // Automatically add balls to the array. They are added by spawn_verlet_balls,
     // which has to be called once per frame
-    static void auto_add_verlet_balls(
-        std::vector<VerletBall *> *balls,
-        Vec2D<float> ball_vector,
-        int ball_count,
-        int ball_radius,
-        int interval = 100,
-        Vec2D<float> offset = Vec2D<float>(0, 0),
-        bool random_color = false,
-        Color ball_color = CYAN)
+    static void auto_add_verlet_balls(std::vector<VerletBall *> *balls,
+                                      Vec2D<float> ball_vector,
+                                      int ball_count,
+                                      int ball_radius,
+                                      int interval = 100,
+                                      Vec2D<float> offset = Vec2D<float>(0, 0),
+                                      bool random_color = false,
+                                      Color ball_color = CYAN)
     {
         Spawner spawner;
         spawner.balls = balls;
@@ -43,16 +42,14 @@ public:
     static void spawn_verlet_balls(std::vector<VerletBall *> *balls)
     {
         double now = Time::now();
+
         for (Spawner &spawner : spawners())
         {
-            while (spawner.balls == balls &&
-                   spawner.added < spawner.ball_count &&
-                   spawner.next_time <= now)
+            while (spawner.balls == balls && spawner.added < spawner.ball_count && spawner.next_time <= now)
             {
                 Color color = spawner.random_color ? Colors::random_color() : spawner.ball_color;
-                VerletBall *ball = new VerletBall(
-                    spawner.ball_vector + spawner.offset * spawner.added,
-                    spawner.ball_radius);
+                VerletBall *ball =
+                    new VerletBall(spawner.ball_vector + spawner.offset * spawner.added, spawner.ball_radius);
                 ball->set_fill_color(color);
                 balls->push_back(ball);
                 spawner.next_time += spawner.interval;
@@ -64,11 +61,17 @@ public:
     // Delete all the balls, and stop adding new ones
     static void delete_verlet_balls(std::vector<VerletBall *> *balls)
     {
-        std::erase_if(spawners(), [balls](const Spawner &spawner) { return spawner.balls == balls; });
+        std::erase_if(spawners(),
+                      [balls](const Spawner &spawner)
+        {
+            return spawner.balls == balls;
+        });
+
         for (VerletBall *ball : *balls)
         {
             delete ball;
         }
+
         balls->clear();
     }
 
@@ -82,12 +85,11 @@ public:
     }
 
     // Add a ball on click
-    static void add_verlet_ball_on_click(
-        sf::RenderWindow *window,
-        std::vector<VerletBall *> *balls,
-        int ball_radius,
-        bool random_color = false,
-        Color ball_color = CYAN)
+    static void add_verlet_ball_on_click(sf::RenderWindow *window,
+                                         std::vector<VerletBall *> *balls,
+                                         int ball_radius,
+                                         bool random_color = false,
+                                         Color ball_color = CYAN)
     {
         // Check if mouse button clicked
         if (!sf::Mouse::isButtonPressed(sf::Mouse::Left))
@@ -99,13 +101,13 @@ public:
         sf::Vector2i mouse_position = sf::Mouse::getPosition(*window);
         Vec2D<float> ball_pos = Vec2D<float>(mouse_position.x, mouse_position.y);
         Color color = ball_color;
+
         if (random_color)
         {
             color = Colors::random_color();
         }
-        VerletBall *ball = new VerletBall(
-            ball_pos,
-            ball_radius);
+
+        VerletBall *ball = new VerletBall(ball_pos, ball_radius);
         ball->set_fill_color(color);
         balls->push_back(ball);
     }
@@ -120,6 +122,7 @@ public:
         rectangle.setFillColor(Colors::to_sf(BACKGROUND_COLOR));
         rectangle.setOutlineThickness(1);
         rectangle.setOutlineColor(sf::Color(50, 50, 50));
+
         for (int x = 0; x < WINDOW_WIDTH; x += 50)
         {
             for (int y = 0; y < WINDOW_HEIGHT; y += 50)
@@ -149,6 +152,7 @@ private:
     static std::vector<Spawner> &spawners()
     {
         static std::vector<Spawner> spawners;
+
         return spawners;
     }
 };

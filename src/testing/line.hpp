@@ -21,17 +21,12 @@ public:
     static void start()
     {
         // Initialize a new window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
+        sf::RenderWindow *window =
+            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
         window->setFramerateLimit(FPS);
 
         // Create a new line
-        Line *line = new Line(
-            LINE_START_VECTOR,
-            LINE_LENGTH,
-            LINE_ANGLE,
-            LINE_WIDTH,
-            LINE_COLOR);
+        Line *line = new Line(LINE_START_VECTOR, LINE_LENGTH, LINE_ANGLE, LINE_WIDTH, LINE_COLOR);
 
         // Window Loop
         while (window->isOpen())

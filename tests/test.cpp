@@ -15,11 +15,11 @@
 
 static int failures = 0;
 
-#define CHECK(condition)                                                              \
-    if (!(condition))                                                                 \
-    {                                                                                 \
-        failures++;                                                                   \
-        std::cerr << "FAILED " << __FILE__ << ":" << __LINE__ << ": " #condition "\n"; \
+#define CHECK(condition)                                                                                     \
+    if (!(condition))                                                                                        \
+    {                                                                                                        \
+        failures++;                                                                                          \
+        std::cerr << "FAILED " << __FILE__ << ":" << __LINE__ << ": " #condition "\n";                       \
     }
 
 static bool near(float a, float b, float tolerance = 0.001f)
@@ -77,6 +77,7 @@ static void test_line()
 
                 VerletBall ball(middle + normal * 60.0f, 4.0f);
                 bool stayed = true;
+
                 for (int i = 0; i < 100; i++)
                 {
                     Vec2D<float> next = ball.current_position - normal * speed;
@@ -88,12 +89,15 @@ static void test_line()
                     Vec2D<float> offset = ball.current_position - middle;
                     float along = offset.x * direction.x + offset.y * direction.y;
                     float distance = offset.x * normal.x + offset.y * normal.y;
+
                     if (fabs(along) > 50.0f)
                     {
                         break;
                     }
+
                     stayed = stayed && distance >= 0.0f;
                 }
+
                 CHECK(stayed);
             }
         }
@@ -126,13 +130,24 @@ struct Probe
     Cell<Probe> *cell = nullptr;
 
     Probe(Vec2D<float> position, int id, std::set<std::pair<int, int>> *checked)
-        : current_position(position), id(id), checked(checked) {}
+        : current_position(position), id(id), checked(checked)
+    {
+    }
 
-    void set_grid_cell(Cell<Probe> *cell) { this->cell = cell; }
-    Cell<Probe> *get_grid_cell() { return this->cell; }
+    void set_grid_cell(Cell<Probe> *cell)
+    {
+        this->cell = cell;
+    }
+
+    Cell<Probe> *get_grid_cell()
+    {
+        return this->cell;
+    }
+
     bool handle_collision(Probe *other)
     {
         this->checked->insert({std::min(this->id, other->id), std::max(this->id, other->id)});
+
         return false;
     }
 };
@@ -172,6 +187,7 @@ static void test_grid_finds_every_collision()
 
     std::set<std::pair<int, int>> by_object, by_cell;
     std::vector<Probe> probes, probes_2;
+
     for (int i = 0; i < 1500; i++)
     {
         Vec2D<float> position(x(random), y(random));
@@ -180,21 +196,25 @@ static void test_grid_finds_every_collision()
     }
 
     Grid<Probe> grid(790, 610, DIAMETER), grid_2(790, 610, DIAMETER);
+
     for (int i = 0; i < 1500; i++)
     {
         grid.put(&probes[i]);
         grid_2.put(&probes_2[i]);
     }
+
     for (Probe &probe : probes)
     {
         grid.find_collisions(&probe);
     }
+
     for (Cell<Probe> *cell : grid_2.grid)
     {
         grid_2.find_collisions(cell);
     }
 
     int collisions = 0, missed = 0;
+
     for (int i = 0; i < 1500; i++)
     {
         for (int j = i + 1; j < 1500; j++)
@@ -206,6 +226,7 @@ static void test_grid_finds_every_collision()
             }
         }
     }
+
     CHECK(collisions > 500);
     CHECK(missed == 0);
 }
@@ -215,27 +236,32 @@ static void test_grid_simulation()
     // Checking every ball and using the grid have to give the exact same result
     Simulation slow(400), ordered(400), fast(400);
     int different = 0;
+
     for (int i = 0; i < 1500; i++)
     {
         slow.step(false);
         ordered.step_in_order();
+
         for (size_t j = 0; j < slow.balls.size(); j++)
         {
             Vec2D<float> a = slow.balls[j]->current_position, b = ordered.balls[j]->current_position;
             different += a.x != b.x || a.y != b.y;
         }
     }
+
     CHECK(different == 0);
 
     // The real grid step doesn't sort the balls, so they end up in slightly different
     // places. The pile that they make has to be the same though
     float height = 0.0f, slow_height = 0.0f;
     bool inside = true;
+
     for (int i = 0; i < 1500; i++)
     {
         fast.step(true);
         inside = inside && fast.all_inside();
     }
+
     for (int i = 0; i < 500; i++)
     {
         slow.step(false);
@@ -244,6 +270,7 @@ static void test_grid_simulation()
         slow_height += slow.average_height() / 500;
         height += fast.average_height() / 500;
     }
+
     CHECK(inside);
     CHECK(near(height, slow_height, 0.02f));
     CHECK(fast.average_overlap() < 0.08f);
@@ -284,5 +311,6 @@ int main()
     test_limiter_and_spawner();
 
     std::cout << (failures == 0 ? "All tests passed" : "Some tests failed") << std::endl;
+
     return failures == 0 ? 0 : 1;
 }

@@ -18,13 +18,13 @@ public:
     Cell<VerletBall> *grid_cell = nullptr;
 
     // Initialize the verlet object
-    VerletBall(
-        Vec2D<float> position,
-        float radius,
-        float outline_width = 1.0f,
-        Color fill_color = WHITE,
-        Color outline_color = WHITE,
-        int point_count = 128) : VerletObject(position, outline_width, fill_color, outline_color)
+    VerletBall(Vec2D<float> position,
+               float radius,
+               float outline_width = 1.0f,
+               Color fill_color = WHITE,
+               Color outline_color = WHITE,
+               int point_count = 128)
+        : VerletObject(position, outline_width, fill_color, outline_color)
     {
         this->radius = radius;
         this->point_count = point_count;
@@ -70,6 +70,7 @@ public:
         // Most balls don't touch, so compare the squares before using sqrt
         float rad_sum = this->radius + other_ball->radius;
         float squared = dist.x * dist.x + dist.y * dist.y;
+
         if (squared < rad_sum * rad_sum)
         {
             // Get the direction to push the balls in. If they are on the exact same
@@ -82,8 +83,10 @@ public:
 
             // Update the other ball's position (move it to the opposite side)
             other_ball->current_position -= overlap * 0.5f * (rad_sum - magnitude);
+
             return true;
         }
+
         return false;
     }
 

@@ -33,20 +33,15 @@ public:
     static void start()
     {
         // Create the window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
+        sf::RenderWindow *window =
+            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
         window->setFramerateLimit(60);
 
         // Create the ball
-        VerletBallVector balls = VerletBallVector{
-            new VerletBall(
-                VERLET_BALL_POSITION,
-                VERLET_BALL_RADIUS)};
+        VerletBallVector balls = VerletBallVector{new VerletBall(VERLET_BALL_POSITION, VERLET_BALL_RADIUS)};
 
         // Create the open circle collider
-        CircleCollider *circle = new CircleCollider(
-            CIRCLE_COLLIDER_POSITION,
-            CIRCLE_COLLIDER_RADIUS);
+        CircleCollider *circle = new CircleCollider(CIRCLE_COLLIDER_POSITION, CIRCLE_COLLIDER_RADIUS);
 
         circle->set_outline_color(CIRCLE_COLLIDER_COLOR);
         circle->disable_outside_collision();
@@ -74,7 +69,8 @@ public:
                     // Push the ball along the circle, so that it never stops rotating
                     if (balls[j]->velocity.magnitude() < ROTATION_SPEED)
                     {
-                        Vec2D<float> offset = (balls[j]->current_position - circle->position) / circle->radius;
+                        Vec2D<float> offset =
+                            (balls[j]->current_position - circle->position) / circle->radius;
                         balls[j]->accelerate(Vec2D<float>(-offset.y, offset.x) * ROTATION_ACCELERATION);
                     }
 

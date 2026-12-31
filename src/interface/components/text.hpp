@@ -38,11 +38,13 @@ public:
     static const sf::Font &get_font()
     {
         static const sf::Font *font = Text::load_font();
+
         return *font;
     }
 
     // Set the text
-    void set_text(std::string text) {
+    void set_text(std::string text)
+    {
         this->text = text;
     }
 
@@ -51,6 +53,7 @@ private:
     {
         sf::Font *font = new sf::Font();
         font->loadFromFile("assets/fonts/arial.ttf");
+
         return font;
     }
 };

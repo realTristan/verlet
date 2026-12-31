@@ -9,12 +9,9 @@ class LineCollider : public Line
 {
 public:
     float slope_multiplier = 1.0f;
-    LineCollider(
-        Vec2D<float> start,
-        float length,
-        float angle,
-        int width = 1,
-        Color color = WHITE) : Line(start, length, angle, width, color)
+
+    LineCollider(Vec2D<float> start, float length, float angle, int width = 1, Color color = WHITE)
+        : Line(start, length, angle, width, color)
     {
     }
 
@@ -30,11 +27,14 @@ public:
         // Get the direction of the line, going from left to right
         Vec2D<float> direction = this->end - this->start;
         float line_length = direction.magnitude();
+
         if (line_length == 0.0f)
         {
             return;
         }
+
         direction /= line_length;
+
         if (direction.x < 0.0f)
         {
             direction *= -1.0f;
@@ -50,6 +50,7 @@ public:
         // its width only matters above it
         bool above = prev_distance >= 0.0f;
         float target = above ? ball->radius + this->width : -ball->radius;
+
         if (above ? distance >= target : distance <= target)
         {
             return;
@@ -58,6 +59,7 @@ public:
         // Get the point where the ball reached the line. A fast ball can already be on
         // the other side of it
         Vec2D<float> point = ball->current_position;
+
         if ((distance >= 0.0f) != above)
         {
             float t = prev_distance / (prev_distance - distance);
@@ -68,6 +70,7 @@ public:
         float start_along = this->dot(this->start, direction);
         float end_along = this->dot(this->end, direction);
         float along = this->dot(point, direction);
+
         if (along < fmin(start_along, end_along) - ball->radius ||
             along > fmax(start_along, end_along) + ball->radius)
         {
@@ -76,6 +79,7 @@ public:
 
         // Move the ball back onto the line, then push it down the slope
         ball->current_position += normal * (target - distance);
+
         if (above && direction.x > 0.0f)
         {
             ball->current_position.x += direction.y * this->slope_multiplier;

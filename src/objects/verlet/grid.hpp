@@ -30,6 +30,7 @@ public:
         {
             return nullptr;
         }
+
         return this->objects[index];
     }
 
@@ -46,6 +47,7 @@ public:
         {
             return;
         }
+
         this->objects.erase(this->objects.begin() + index);
     }
 
@@ -98,6 +100,7 @@ public:
     void reset()
     {
         this->delete_cells();
+
         for (int i = 0; i < this->columns * this->rows; i++)
         {
             this->grid.push_back(new Cell<T>(i));
@@ -109,6 +112,7 @@ public:
     {
         // Use the cell that the object was put in. It may have moved since then
         Cell<T> *cell = obj->get_grid_cell();
+
         if (cell != nullptr)
         {
             for (int i = 0; i < cell->size(); i++)
@@ -132,6 +136,7 @@ public:
         {
             return nullptr;
         }
+
         return this->grid[(y / this->cell_size) * this->columns + x / this->cell_size];
     }
 
@@ -141,6 +146,7 @@ public:
     {
         int x = std::clamp(obj->current_position.x, 0.0f, this->width - 1.0f);
         int y = std::clamp(obj->current_position.y, 0.0f, this->height - 1.0f);
+
         return this->get(x, y);
     }
 
@@ -148,12 +154,14 @@ public:
     Cell<T> *put(T *obj)
     {
         Cell<T> *cell = this->get_nearest(obj);
+
         if (cell != obj->get_grid_cell())
         {
             this->deprecate(obj);
             cell->push_back(obj);
             obj->set_grid_cell(cell);
         }
+
         return cell;
     }
 
@@ -177,6 +185,7 @@ public:
 
         int x = cell->index % this->columns;
         int y = cell->index / this->columns;
+
         for (int row = std::max(y - 1, 0); row <= std::min(y + 1, this->rows - 1); row++)
         {
             for (int column = std::max(x - 1, 0); column <= std::min(x + 1, this->columns - 1); column++)
@@ -189,7 +198,9 @@ public:
     // Find all the collisions for each object in a cell
     void find_collisions(Cell<T> *current_cell)
     {
-        this->for_each_neighbor(current_cell, [this, current_cell](Cell<T> *other_cell) {
+        this->for_each_neighbor(current_cell,
+                                [this, current_cell](Cell<T> *other_cell)
+        {
             this->check_collisions(current_cell, other_cell);
         });
     }
@@ -198,10 +209,13 @@ public:
     void find_collisions(T *obj)
     {
         this->moved.clear();
-        this->for_each_neighbor(obj->get_grid_cell(), [this, obj](Cell<T> *other_cell) {
+        this->for_each_neighbor(obj->get_grid_cell(),
+                                [this, obj](Cell<T> *other_cell)
+        {
             for (T *other : other_cell->objects)
             {
-                // Wait before moving the other object, since its cell is being iterated
+                // Wait before moving the other object, since its cell is being
+                // iterated
                 if (obj->handle_collision(other) && this->get_nearest(other) != other_cell)
                 {
                     this->moved.push_back(other);
@@ -214,6 +228,7 @@ public:
         {
             this->put(other);
         }
+
         this->put(obj);
     }
 
@@ -264,8 +279,10 @@ private:
             {
                 obj->set_grid_cell(nullptr);
             }
+
             delete cell;
         }
+
         this->grid.clear();
     }
 };

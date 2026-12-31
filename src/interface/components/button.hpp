@@ -18,18 +18,15 @@ private:
     bool mouse_was_down = false;
 
 public:
-    Button() {
+    Button()
+    {
         this->text = "";
         this->position = Vec2D<float>(0.0f, 0.0f);
         this->width = 0;
         this->height = 0;
     }
-    Button(
-        std::string text,
-        Vec2D<float> position,
-        int width,
-        int height,
-        Color color = WHITE)
+
+    Button(std::string text, Vec2D<float> position, int width, int height, Color color = WHITE)
     {
         this->text = text;
         this->position = position;
@@ -50,9 +47,8 @@ public:
         sf::Text text(this->text, Text::get_font(), 12);
         text.setFillColor(Colors::to_sf(BLACK));
         sf::FloatRect bounds = text.getLocalBounds();
-        text.setPosition(
-            (int)(this->position.x + (this->width - bounds.width) / 2.0f - bounds.left),
-            (int)(this->position.y + (this->height - bounds.height) / 2.0f - bounds.top));
+        text.setPosition((int)(this->position.x + (this->width - bounds.width) / 2.0f - bounds.left),
+                         (int)(this->position.y + (this->height - bounds.height) / 2.0f - bounds.top));
 
         // Draw the button shape and text
         window->draw(button);
@@ -78,6 +74,7 @@ public:
         bool mouse_down = sf::Mouse::isButtonPressed(sf::Mouse::Left);
         bool just_pressed = mouse_down && !this->mouse_was_down;
         this->mouse_was_down = mouse_down;
+
         return just_pressed && button_rect.contains(mouse_position.x, mouse_position.y);
     }
 };

@@ -38,36 +38,32 @@ public:
     static void start()
     {
         // Initialize a new window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
+        sf::RenderWindow *window =
+            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
         window->setFramerateLimit(FPS);
 
         // Create a new list of colliders
-        CircleCollider *circle_collider = new CircleCollider(
-            CIRCLE_COLLIDER_POSITION,
-            CIRCLE_COLLIDER_RADIUS,
-            CIRCLE_COLLIDER_THICKNESS);
+        CircleCollider *circle_collider =
+            new CircleCollider(CIRCLE_COLLIDER_POSITION, CIRCLE_COLLIDER_RADIUS, CIRCLE_COLLIDER_THICKNESS);
 
         circle_collider->set_outline_color(CIRCLE_COLLIDER_COLOR);
         circle_collider->disable_outside_collision();
 
-        LineCollider *line_collider = new LineCollider(
-            LINE_COLLIDER_POSITION,
-            LINE_COLLIDER_LENGTH,
-            LINE_COLLIDER_ANGLE,
-            LINE_COLLIDER_WIDTH,
-            LINE_COLLIDER_COLOR);
+        LineCollider *line_collider = new LineCollider(LINE_COLLIDER_POSITION,
+                                                       LINE_COLLIDER_LENGTH,
+                                                       LINE_COLLIDER_ANGLE,
+                                                       LINE_COLLIDER_WIDTH,
+                                                       LINE_COLLIDER_COLOR);
 
         // Create a new list of balls
         VerletBallVector balls = VerletBallVector();
-        Utils::auto_add_verlet_balls(
-            &balls,
-            VERLET_BALL_POSITION,
-            VERLET_BALL_COUNT,
-            VERLET_BALL_RADIUS,
-            VERLET_BALL_ADD_INTERVAL,
-            VERLET_BALL_OFFSET,
-            VERLET_BALL_RANDOM_COLOR);
+        Utils::auto_add_verlet_balls(&balls,
+                                     VERLET_BALL_POSITION,
+                                     VERLET_BALL_COUNT,
+                                     VERLET_BALL_RADIUS,
+                                     VERLET_BALL_ADD_INTERVAL,
+                                     VERLET_BALL_OFFSET,
+                                     VERLET_BALL_RANDOM_COLOR);
 
         // Create a new limiter
         ObjectLimiter *limiter = new ObjectLimiter(VERLET_BALL_COUNT);
@@ -88,11 +84,7 @@ public:
             menu->draw(window);
 
             // Add a ball on button click
-            Utils::add_verlet_ball_on_click(
-                window,
-                &balls,
-                VERLET_BALL_RADIUS,
-                VERLET_BALL_RANDOM_COLOR);
+            Utils::add_verlet_ball_on_click(window, &balls, VERLET_BALL_RADIUS, VERLET_BALL_RANDOM_COLOR);
 
             // Update the limiter
             limiter->update(&balls);
@@ -102,6 +94,7 @@ public:
             {
                 show_circle_collider = !show_circle_collider;
             }
+
             if (menu->line_collider_button->is_clicked(window))
             {
                 show_line_collider = !show_line_collider;

@@ -21,15 +21,14 @@ public:
     bool outside_collision;
     bool inside_collision;
 
-    CircleCollider(
-        Vec2D<float> position,
-        float radius,
-        float outline_width = 1.0f,
-        Color fill_color = TRANSPARENT,
-        Color outline_color = WHITE,
-        bool outside_collision = true,
-        bool inside_collision = true,
-        int point_count = 128)
+    CircleCollider(Vec2D<float> position,
+                   float radius,
+                   float outline_width = 1.0f,
+                   Color fill_color = TRANSPARENT,
+                   Color outline_color = WHITE,
+                   bool outside_collision = true,
+                   bool inside_collision = true,
+                   int point_count = 128)
     {
         this->position = position;
 
@@ -135,8 +134,9 @@ public:
             bool ball_inside_circle = magnitude < this->radius;
 
             if (ball_colliding_with_circle && (!this->outside_collision || ball_inside_circle))
-            {   
+            {
                 ball->current_position += dist / magnitude * (delta - magnitude);
+
                 return;
             }
         }

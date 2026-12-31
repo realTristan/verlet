@@ -40,37 +40,33 @@ public:
     static void start()
     {
         // Initialize a new window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
+        sf::RenderWindow *window =
+            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
         window->setFramerateLimit(60);
 
         // Create a new list of colliders
-        CircleCollider *circle_collider = new CircleCollider(
-            CIRCLE_COLLIDER_VECTOR,
-            CIRCLE_COLLIDER_RADIUS,
-            CIRCLE_COLLIDER_THICKNESS);
+        CircleCollider *circle_collider =
+            new CircleCollider(CIRCLE_COLLIDER_VECTOR, CIRCLE_COLLIDER_RADIUS, CIRCLE_COLLIDER_THICKNESS);
 
         circle_collider->set_outline_color(CIRCLE_COLLIDER_COLOR);
         circle_collider->disable_outside_collision();
 
-        LineCollider *line_collider = new LineCollider(
-            LINE_COLLIDER_VECTOR,
-            LINE_COLLIDER_LENGTH,
-            LINE_COLLIDER_ANGLE,
-            LINE_COLLIDER_WIDTH,
-            LINE_COLLIDER_COLOR);
+        LineCollider *line_collider = new LineCollider(LINE_COLLIDER_VECTOR,
+                                                       LINE_COLLIDER_LENGTH,
+                                                       LINE_COLLIDER_ANGLE,
+                                                       LINE_COLLIDER_WIDTH,
+                                                       LINE_COLLIDER_COLOR);
 
         // Create a new list of balls
         VerletBallVector balls = VerletBallVector();
-        Utils::auto_add_verlet_balls(
-            &balls,
-            VERLET_BALL_VECTOR,
-            VERLET_BALL_COUNT,
-            VERLET_BALL_RADIUS,
-            VERLET_BALL_ADD_INTERVAL,
-            VERLET_BALL_OFFSET,
-            VERLET_BALL_RANDOM_COLOR,
-            VERLET_BALL_COLOR);
+        Utils::auto_add_verlet_balls(&balls,
+                                     VERLET_BALL_VECTOR,
+                                     VERLET_BALL_COUNT,
+                                     VERLET_BALL_RADIUS,
+                                     VERLET_BALL_ADD_INTERVAL,
+                                     VERLET_BALL_OFFSET,
+                                     VERLET_BALL_RANDOM_COLOR,
+                                     VERLET_BALL_COLOR);
 
         // Create the grid, so that only nearby balls are checked for collisions
         Grid<VerletBall> *grid = new Grid<VerletBall>(WINDOW_WIDTH, WINDOW_HEIGHT, GRID_CELL_SIZE);

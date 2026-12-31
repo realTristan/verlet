@@ -28,14 +28,13 @@ public:
     static void start()
     {
         // Initialize a new window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
+        sf::RenderWindow *window =
+            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
         window->setFramerateLimit(FPS);
 
         // Create a new list of colliders
-        CircleCollider *circle_collider = new CircleCollider(
-            CIRCLE_COLLIDER_POSITION,
-            CIRCLE_COLLIDER_RADIUS);
+        CircleCollider *circle_collider =
+            new CircleCollider(CIRCLE_COLLIDER_POSITION, CIRCLE_COLLIDER_RADIUS);
 
         circle_collider->set_outline_width(0.0f);
         circle_collider->set_fill_color(CIRCLE_COLLIDER_COLOR);
@@ -47,14 +46,13 @@ public:
 
         // Create a new list of balls
         VerletBallVector balls = VerletBallVector();
-        Utils::auto_add_verlet_balls(
-            &balls,
-            VERLET_BALL_POSITION,
-            VERLET_BALL_COUNT,
-            VERLET_BALL_RADIUS,
-            VERLET_BALL_ADD_INTERVAL,
-            VERLET_BALL_OFFSET,
-            VERLET_BALL_RANDOM_COLOR);
+        Utils::auto_add_verlet_balls(&balls,
+                                     VERLET_BALL_POSITION,
+                                     VERLET_BALL_COUNT,
+                                     VERLET_BALL_RADIUS,
+                                     VERLET_BALL_ADD_INTERVAL,
+                                     VERLET_BALL_OFFSET,
+                                     VERLET_BALL_RANDOM_COLOR);
 
         // Window Loop
         while (window->isOpen())
@@ -64,11 +62,7 @@ public:
             Utils::spawn_verlet_balls(&balls);
 
             // Add a ball on button click
-            Utils::add_verlet_ball_on_click(
-                window,
-                &balls,
-                VERLET_BALL_RADIUS,
-                VERLET_BALL_RANDOM_COLOR);
+            Utils::add_verlet_ball_on_click(window, &balls, VERLET_BALL_RADIUS, VERLET_BALL_RANDOM_COLOR);
 
             // Update the limiter
             limiter->update(&balls);

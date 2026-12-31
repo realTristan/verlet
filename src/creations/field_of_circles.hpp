@@ -30,19 +30,18 @@ public:
     static void start()
     {
         // Initialize a new window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
+        sf::RenderWindow *window =
+            new sf::RenderWindow(sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
         window->setFramerateLimit(FPS);
 
         // Create a new list of colliders
         std::vector<CircleCollider *> circle_colliders = std::vector<CircleCollider *>();
+
         for (int i = 0; i < 4; i++)
         {
             Vec2D pos = CIRCLE_COLLIDER_POSITION;
             pos.x = pos.x + 150 * i;
-            CircleCollider *circle_collider = new CircleCollider(
-                pos,
-                CIRCLE_COLLIDER_RADIUS);
+            CircleCollider *circle_collider = new CircleCollider(pos, CIRCLE_COLLIDER_RADIUS);
 
             circle_collider->set_outline_width(0.0f);
             circle_collider->set_fill_color(CIRCLE_COLLIDER_COLOR);
@@ -56,14 +55,13 @@ public:
 
         // Create a new list of balls
         VerletBallVector balls = VerletBallVector();
-        Utils::auto_add_verlet_balls(
-            &balls,
-            VERLET_BALL_POSITION,
-            VERLET_BALL_COUNT,
-            VERLET_BALL_RADIUS,
-            VERLET_BALL_ADD_INTERVAL,
-            VERLET_BALL_OFFSET,
-            VERLET_BALL_RANDOM_COLOR);
+        Utils::auto_add_verlet_balls(&balls,
+                                     VERLET_BALL_POSITION,
+                                     VERLET_BALL_COUNT,
+                                     VERLET_BALL_RADIUS,
+                                     VERLET_BALL_ADD_INTERVAL,
+                                     VERLET_BALL_OFFSET,
+                                     VERLET_BALL_RANDOM_COLOR);
 
         // Window Loop
         while (window->isOpen())
@@ -73,11 +71,7 @@ public:
             Utils::spawn_verlet_balls(&balls);
 
             // Add a ball on button click
-            Utils::add_verlet_ball_on_click(
-                window,
-                &balls,
-                VERLET_BALL_RADIUS,
-                VERLET_BALL_RANDOM_COLOR);
+            Utils::add_verlet_ball_on_click(window, &balls, VERLET_BALL_RADIUS, VERLET_BALL_RANDOM_COLOR);
 
             // Update the limiter
             limiter->update(&balls);
@@ -94,6 +88,7 @@ public:
                 for (size_t j = 0; j < balls.size(); j++)
                 {
                     balls[j]->step(&balls);
+
                     for (size_t k = 0; k < circle_colliders.size(); k++)
                     {
                         circle_colliders[k]->apply(balls[j]);
@@ -110,10 +105,12 @@ public:
 
         // Clean up
         Utils::delete_verlet_balls(&balls);
+
         for (CircleCollider *circle_collider : circle_colliders)
         {
             delete circle_collider;
         }
+
         delete limiter;
         delete window;
     }

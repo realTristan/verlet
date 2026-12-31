@@ -10,9 +10,7 @@ public:
     // CPU time everywhere but Windows, which made the physics run slow there.
     static double now()
     {
-        return std::chrono::duration<double>(
-                   std::chrono::steady_clock::now().time_since_epoch())
-            .count();
+        return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 };
 

@@ -19,12 +19,14 @@ public:
         this->y = 0.0f;
         this->z = 0.0f;
     }
+
     Vec3D(T x, T y, T z)
     {
         this->x = x;
         this->y = y;
         this->z = z;
     }
+
     Vec3D(const Vec3D<T> &v)
     {
         this->x = v.x;
@@ -38,48 +40,61 @@ public:
         this->x = v.x;
         this->y = v.y;
         this->z = v.z;
+
         return *this;
     }
+
     Vec3D<T> &operator+=(const Vec3D<T> &v)
     {
         this->x += v.x;
         this->y += v.y;
         this->z += v.z;
+
         return *this;
     }
+
     Vec3D<T> &operator-=(const Vec3D<T> &v)
     {
         this->x -= v.x;
         this->y -= v.y;
         this->z -= v.z;
+
         return *this;
     }
+
     Vec3D<T> &operator*=(T f)
     {
         this->x *= f;
         this->y *= f;
         this->z *= f;
+
         return *this;
     }
+
     Vec3D<T> &operator/=(T f)
     {
         this->x /= f;
         this->y /= f;
         this->z /= f;
+
         return *this;
     }
+
     Vec3D<T> operator+(const Vec3D<T> &v) const
     {
         return Vec3D<T>(*this) += v;
     }
+
     Vec3D<T> operator-(const Vec3D<T> &v) const
     {
         return Vec3D<T>(*this) -= v;
     }
+
     Vec3D<T> operator*(T f) const
     {
         return Vec3D<T>(*this) *= f;
     }
+
     Vec3D<T> operator/(T f) const
     {
         return Vec3D<T>(*this) /= f;
@@ -97,6 +112,7 @@ public:
         this->x = x;
         this->y = y;
         this->z = z;
+
         return *this;
     }
 
@@ -126,6 +142,7 @@ public:
         this->x *= v.x;
         this->y *= v.y;
         this->z *= v.z;
+
         return *this;
     }
 
@@ -135,6 +152,7 @@ public:
         this->x /= v.x;
         this->y /= v.y;
         this->z /= v.z;
+
         return *this;
     }
 
@@ -144,6 +162,7 @@ public:
         this->x += f;
         this->y += f;
         this->z += f;
+
         return *this;
     }
 
@@ -153,6 +172,7 @@ public:
         this->x -= f;
         this->y -= f;
         this->z -= f;
+
         return *this;
     }
 };

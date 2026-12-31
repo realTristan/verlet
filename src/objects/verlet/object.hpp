@@ -24,7 +24,10 @@ public:
     double start_time;
     float outline_width;
 
-    VerletObject(Vec2D<float> position, float outline_width = 1.0f, Color fill_color = WHITE, Color outline_color = WHITE)
+    VerletObject(Vec2D<float> position,
+                 float outline_width = 1.0f,
+                 Color fill_color = WHITE,
+                 Color outline_color = WHITE)
     {
         this->current_position = position;
         this->prev_position = position;
