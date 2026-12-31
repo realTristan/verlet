@@ -3,7 +3,7 @@
 Verlet is a physics engine built from scratch. It currently has Python (pygame) and C++ (SFML) implementations. The Python implementation can be found on my research GitHub account. (Simpson Computer Technologies Research)
 
 ### Lines of Code
-`2483`
+`2196`
 
 ### SFML Graphics Library
 Verlet uses SFML v2.6 for graphics. Eventually, it will transition to [CGL](https://github.com/realTristan/CGL), my custom OpenGL graphics library.
@@ -64,6 +64,9 @@ https://github.com/realTristan/pyverlet/assets/75189508/09cd6759-2277-45d8-8948-
 
 https://github.com/realTristan/pyverlet/assets/75189508/d467f252-49c7-4505-a21b-5e276d26c687
 
+
+# Style
+`make format` formats the code, and `make lint` checks it (including missing curly brackets). They need `clang-format` and `clang-tidy`.
 
 # License
 MIT License
