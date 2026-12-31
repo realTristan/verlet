@@ -3,98 +3,48 @@
 
 #include <objects/verlet/ball/colliders/circle.hpp>
 #include <objects/verlet/ball/colliders/line.hpp>
-#include <objects/verlet/ball/ball.hpp>
-#include <testing/events.hpp>
-#include <testing/config.hpp>
-#include <testing/utils.hpp>
-#include <SFML/Graphics.hpp>
-#include <vector>
-
-#define CIRCLE_COLLIDER_VECTOR Vec2D<float>(400.0f, 300.0f)
-#define CIRCLE_COLLIDER_RADIUS 300.0f
-#define CIRCLE_COLLIDER_THICKNESS 2.0f
-#define CIRCLE_COLLIDER_COLOR WHITE
-
-#define LINE_COLLIDER_VECTOR Vec2D<float>(200.0f, 250.0f)
-#define LINE_COLLIDER_LENGTH 150.0f
-#define LINE_COLLIDER_ANGLE 60.0f
-#define LINE_COLLIDER_WIDTH 2
-#define LINE_COLLIDER_COLOR WHITE
-
-#define VERLET_BALL_COUNT 400
-#define VERLET_BALL_VECTOR Vec2D<float>(200.0f, 200.0f)
-#define VERLET_BALL_RADIUS 4.0f
-#define VERLET_BALL_ADD_INTERVAL 10 // 10ms
-#define VERLET_BALL_OFFSET Vec2D<float>(0.0f, 0.0f)
-#define VERLET_BALL_RANDOM_COLOR false
-#define VERLET_BALL_COLOR CYAN
-
-typedef std::vector<VerletBall *> VerletBallVector;
+#include <testing/scene.hpp>
 
 class FluidCreation
 {
 public:
     static void start()
     {
-        // Initialize a new window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
-        window->setFramerateLimit(60);
+        CircleCollider circle = Scene::create_open_circle(CIRCLE_POSITION, CIRCLE_RADIUS, CIRCLE_THICKNESS);
+        LineCollider line(LINE_POSITION, LINE_LENGTH, LINE_ANGLE, LINE_WIDTH);
 
-        // Create a new list of colliders
-        CircleCollider *circle_collider = new CircleCollider(
-            CIRCLE_COLLIDER_VECTOR,
-            CIRCLE_COLLIDER_RADIUS,
-            CIRCLE_COLLIDER_THICKNESS);
-
-        circle_collider->set_outline_color(CIRCLE_COLLIDER_COLOR);
-        circle_collider->disable_outside_collision();
-
-        LineCollider *line_collider = new LineCollider(
-            LINE_COLLIDER_VECTOR,
-            LINE_COLLIDER_LENGTH,
-            LINE_COLLIDER_ANGLE,
-            LINE_COLLIDER_WIDTH,
-            LINE_COLLIDER_COLOR);
-
-        // Create a new list of balls
-        VerletBallVector balls = VerletBallVector();
-        Utils::auto_add_verlet_balls(
-            &balls,
-            VERLET_BALL_VECTOR,
-            VERLET_BALL_COUNT,
-            VERLET_BALL_RADIUS,
-            VERLET_BALL_ADD_INTERVAL,
-            VERLET_BALL_OFFSET,
-            VERLET_BALL_RANDOM_COLOR,
-            VERLET_BALL_COLOR);
-
-        // Window Loop
-        while (window->isOpen())
+        auto draw_colliders = [&](sf::RenderWindow *window)
         {
-            Events::check_close(window);
-            Utils::draw_background(window);
+            circle.draw(window);
+            line.draw(window);
+        };
 
-            // Draw the colliders
-            circle_collider->draw(window);
-            line_collider->draw(window);
+        auto apply_colliders = [&](VerletBall *ball)
+        {
+            line.apply(ball);
+            circle.apply(ball);
+        };
 
-            // Draw and update the balls
-            for (int i = 0; i < SUBSTEPS; i++)
-            {
-                for (int j = 0; j < balls.size(); j++)
-                {
-                    balls[j]->draw(window);
-                    balls[j]->update(window, &balls);
-                    line_collider->apply(balls[j]);
-                    circle_collider->apply(balls[j]);
-                }
-            }
-
-            // Update the window
-            window->display();
-        }
+        Scene::start(BALLS, draw_colliders, apply_colliders);
     }
+
+private:
+    static inline const Vec2D<float> CIRCLE_POSITION = Vec2D<float>(400.0f, 300.0f);
+    static constexpr float CIRCLE_RADIUS = 295.0f;
+    static constexpr float CIRCLE_THICKNESS = 2.0f;
+
+    static inline const Vec2D<float> LINE_POSITION = Vec2D<float>(200.0f, 250.0f);
+    static constexpr float LINE_LENGTH = 150.0f;
+    static constexpr float LINE_ANGLE = 60.0f;
+    static constexpr int LINE_WIDTH = 2;
+
+    static inline const BallSettings BALLS = {
+        .count = 400,
+        .radius = 4.0f,
+        .position = Vec2D<float>(200.0f, 200.0f),
+        .interval = 10,
+        .random_color = false,
+    };
 };
 
 #endif // CREATIONS_VERLET_FLUID_HPP

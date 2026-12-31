@@ -17,11 +17,13 @@ public:
         this->x = 0.0f;
         this->y = 0.0f;
     }
+
     Vec2D(T x, T y)
     {
         this->x = x;
         this->y = y;
     }
+
     Vec2D(const Vec2D<T> &v)
     {
         this->x = v.x;
@@ -33,44 +35,57 @@ public:
     {
         this->x = v.x;
         this->y = v.y;
+
         return *this;
     }
+
     Vec2D<T> &operator+=(const Vec2D<T> &v)
     {
         this->x += v.x;
         this->y += v.y;
+
         return *this;
     }
+
     Vec2D<T> &operator-=(const Vec2D<T> &v)
     {
         this->x -= v.x;
         this->y -= v.y;
+
         return *this;
     }
+
     Vec2D<T> &operator*=(T f)
     {
         this->x *= f;
         this->y *= f;
+
         return *this;
     }
+
     Vec2D<T> &operator/=(T f)
     {
         this->x /= f;
         this->y /= f;
+
         return *this;
     }
+
     Vec2D<T> operator+(const Vec2D<T> &v) const
     {
         return Vec2D<T>(*this) += v;
     }
+
     Vec2D<T> operator-(const Vec2D<T> &v) const
     {
         return Vec2D<T>(*this) -= v;
     }
+
     Vec2D<T> operator*(T f) const
     {
         return Vec2D<T>(*this) *= f;
     }
+
     Vec2D<T> operator/(T f) const
     {
         return Vec2D<T>(*this) /= f;
@@ -106,6 +121,7 @@ public:
     {
         this->x = x;
         this->y = y;
+
         return *this;
     }
 
@@ -114,6 +130,7 @@ public:
     {
         this->x *= v.x;
         this->y *= v.y;
+
         return *this;
     }
 
@@ -122,6 +139,7 @@ public:
     {
         this->x /= v.x;
         this->y /= v.y;
+
         return *this;
     }
 
@@ -130,6 +148,7 @@ public:
     {
         this->x += f;
         this->y += f;
+
         return *this;
     }
 
@@ -138,6 +157,7 @@ public:
     {
         this->x -= f;
         this->y -= f;
+
         return *this;
     }
 };

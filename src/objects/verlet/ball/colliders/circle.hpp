@@ -21,15 +21,14 @@ public:
     bool outside_collision;
     bool inside_collision;
 
-    CircleCollider(
-        Vec2D<float> position,
-        float radius,
-        float outline_width = 1.0f,
-        Color fill_color = TRANSPARENT,
-        Color outline_color = WHITE,
-        bool outside_collision = true,
-        bool inside_collision = true,
-        int point_count = 128)
+    CircleCollider(Vec2D<float> position,
+                   float radius,
+                   float outline_width = 1.0f,
+                   Color fill_color = TRANSPARENT,
+                   Color outline_color = WHITE,
+                   bool outside_collision = true,
+                   bool inside_collision = true,
+                   int point_count = 128)
     {
         this->position = position;
 
@@ -107,7 +106,7 @@ public:
         sf::CircleShape circle(this->radius);
         circle.setOrigin(this->radius, this->radius);
         circle.setScale(this->scale.x, this->scale.y);
-        circle.setPosition(this->position.x + 4.0f, this->position.y + 3.0f);
+        circle.setPosition(this->position.x, this->position.y);
         circle.setFillColor(Colors::to_sf(this->fill_color));
         circle.setOutlineColor(Colors::to_sf(this->outline_color));
         circle.setOutlineThickness(this->outline_width);
@@ -118,46 +117,52 @@ public:
     // Apply the Collider
     void apply(VerletBall *ball)
     {
-        if (!this->outside_collision && !this->inside_collision)
+        // The small number is so that a ball in the exact center isn't divided by zero
+        Vec2D<float> offset = ball->current_position - this->position;
+        float distance = offset.magnitude() + 1.0e-9f;
+        Vec2D<float> direction = offset / distance;
+
+        if (this->is_touching_inside(ball, distance))
         {
-            return;
+            ball->current_position += direction * (this->get_inside_limit(ball) - distance);
         }
-
-        // Calculate the distance between the ball and the circle
-        Vec2D<float> dist = ball->current_position - this->position;
-        float magnitude = dist.magnitude() + 1.0e-9f;
-
-        // Check if the ball is inside the collider
-        if (this->inside_collision)
+        else if (this->is_touching_outside(ball, distance))
         {
-            float delta = this->radius - ball->radius - this->outline_width;
-            bool ball_colliding_with_circle = magnitude >= delta;
-            bool ball_inside_circle = magnitude < this->radius;
-
-            if (ball_colliding_with_circle && (!this->outside_collision || ball_inside_circle))
-            {   
-                ball->current_position += dist / magnitude * (delta - magnitude);
-                return;
-            }
+            // Push the ball further than it has to be, so that it bounces
+            float target = this->get_outside_limit(ball) + ball->radius;
+            ball->current_position += direction * 0.5f * (target - distance);
         }
+    }
 
-        // Check if the ball is outside the collider
-        if (this->outside_collision)
-        {
-            float rad_sum = ball->radius + this->radius + this->outline_width;
-            bool ball_colliding_with_circle = magnitude <= rad_sum;
-            bool ball_outside_circle = magnitude > this->radius;
+private:
+    // Get how far away from the center a ball can be, when it's inside of the circle
+    float get_inside_limit(VerletBall *ball)
+    {
+        return this->radius - ball->radius - this->outline_width;
+    }
 
-            if (ball_colliding_with_circle && (!this->inside_collision || ball_outside_circle))
-            {
-                // Calculate the ball overlap (the amount the balls have overlapped)
-                Vec2D<float> overlap = dist / magnitude;
-                float offset = ((ball->radius * 2.0f) + this->radius + this->outline_width);
+    // Get how close to the center a ball can be, when it's outside of the circle
+    float get_outside_limit(VerletBall *ball)
+    {
+        return ball->radius + this->radius + this->outline_width;
+    }
 
-                // Update this balls position (move it to the side)
-                ball->current_position += (overlap * 0.5f * (offset - magnitude));
-            }
-        }
+    // Check if the ball is touching the circle from the inside. If balls can't be on the
+    // outside, then they always belong on the inside
+    bool is_touching_inside(VerletBall *ball, float distance)
+    {
+        bool belongs_inside = !this->outside_collision || distance < this->radius;
+
+        return this->inside_collision && belongs_inside && distance >= this->get_inside_limit(ball);
+    }
+
+    // Check if the ball is touching the circle from the outside. If balls can't be on the
+    // inside, then they always belong on the outside
+    bool is_touching_outside(VerletBall *ball, float distance)
+    {
+        bool belongs_outside = !this->inside_collision || distance > this->radius;
+
+        return this->outside_collision && belongs_outside && distance <= this->get_outside_limit(ball);
     }
 };
 

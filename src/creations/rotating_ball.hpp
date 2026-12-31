@@ -2,99 +2,71 @@
 #define CREATIONS_ROTATING_BALL_HPP
 
 #include <objects/verlet/ball/colliders/circle.hpp>
-#include <objects/verlet/ball/colliders/line.hpp>
 #include <objects/verlet/ball/ball.hpp>
-#include <physics/vector2d.h>
-#include <testing/events.hpp>
-#include <testing/config.hpp>
-#include <SFML/Graphics.hpp>
-#include <utils/colors.hpp>
 #include <interface/components/text.hpp>
-#include <vector>
-
-#define CIRCLE_COLLIDER_POSITION Vec2D<float>(400.0f, 300.0f)
-#define CIRCLE_COLLIDER_RADIUS 300.0f
-#define CIRCLE_COLLIDER_COLOR WHITE
-
-#define VERLET_BALL_COUNT 50
-#define VERLET_BALL_POSITION Vec2D<float>(200.0f, 100.0f)
-#define VERLET_BALL_RADIUS 5.0f
-#define VERLET_BALL_ADD_INTERVAL 100 // 100ms
-#define VERLET_BALL_OFFSET Vec2D<float>(2.0f, 0.0f)
-#define VERLET_BALL_RANDOM_COLOR true
-
-#define LINE_COLLIDER_POSITION Vec2D<float>(200.0f, 100.0f)
-#define LINE_COLLIDER_LENGTH 1.0f
-#define LINE_COLLIDER_ANGLE 35.0f
-#define LINE_COLLIDER_WIDTH 2
-
-#define TEXT_POSITION Vec2D<float>(250.0f, 265.0f)
-#define TEXT_SIZE 50
-
-typedef std::vector<VerletBall *> VerletBallVector;
+#include <testing/scene.hpp>
+#include <utils/colors.hpp>
 
 class RotatingBallCreation
 {
 public:
     static void start()
     {
-        // Create the window
-        sf::RenderWindow *window = new sf::RenderWindow(
-            sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT), WINDOW_TITLE);
-        window->setFramerateLimit(60);
+        CircleCollider circle = Scene::create_open_circle(CIRCLE_POSITION, CIRCLE_RADIUS);
+        Text text("Rotating Ball", TEXT_POSITION, TEXT_SIZE);
 
-        // Create the ball
-        VerletBallVector balls = VerletBallVector{
-            new VerletBall(
-                VERLET_BALL_POSITION,
-                VERLET_BALL_RADIUS)};
+        Scene scene;
+        VerletBall *ball = scene.world.add_ball(BALL_POSITION, BALL_RADIUS);
 
-        // Create the line collider
-        LineCollider *line = new LineCollider(
-            LINE_COLLIDER_POSITION,
-            LINE_COLLIDER_LENGTH,
-            LINE_COLLIDER_ANGLE,
-            LINE_COLLIDER_WIDTH,
-            BLACK);
-
-        // Create the open circle collider
-        CircleCollider *circle = new CircleCollider(
-            CIRCLE_COLLIDER_POSITION,
-            CIRCLE_COLLIDER_RADIUS);
-
-        circle->set_outline_color(CIRCLE_COLLIDER_COLOR);
-        circle->disable_outside_collision();
-
-        // Create the text
-        Text *text = new Text("Rotating Ball", TEXT_POSITION, TEXT_SIZE, WHITE);
-
-        // Game Loop
-        while (window->isOpen())
+        auto push_ball = [&]()
         {
-            window->clear(Colors::to_sf(BLACK));
-            Events::check_close(window);
+            RotatingBallCreation::rotate(ball, circle);
+        };
 
-            // Draw the text
-            text->draw(window);
+        auto apply_colliders = [&](VerletBall *ball)
+        {
+            circle.apply(ball);
+        };
 
-            // Draw the colliders
-            line->draw(window);
-            circle->draw(window);
+        auto draw_frame = [&]()
+        {
+            scene.drag_balls(sf::Mouse::Left);
+            scene.update(push_ball, apply_colliders);
 
-            // Update the ball
-            for (int i = 0; i < SUBSTEPS; i++)
-            {
-                for (int j = 0; j < balls.size(); j++)
-                {
-                    line->apply(balls[j]);
-                    circle->apply(balls[j]);
-                }
-            }
+            scene.window.clear(Colors::to_sf(BACKGROUND_COLOR));
+            text.draw(&scene.window);
+            circle.draw(&scene.window);
+            scene.draw_balls();
+        };
 
-            // Update the display
-            window->display();
-        }
+        scene.run(draw_frame);
     }
+
+private:
+    // Push the ball along the circle, so that it never stops rotating
+    static void rotate(VerletBall *ball, const CircleCollider &circle)
+    {
+        if (ball->velocity.magnitude() >= ROTATION_SPEED)
+        {
+            return;
+        }
+
+        Vec2D<float> offset = (ball->current_position - circle.position) / circle.radius;
+        Vec2D<float> direction = Vec2D<float>(-offset.y, offset.x);
+        ball->accelerate(direction * ROTATION_ACCELERATION);
+    }
+
+    static inline const Vec2D<float> CIRCLE_POSITION = Vec2D<float>(400.0f, 300.0f);
+    static constexpr float CIRCLE_RADIUS = 295.0f;
+
+    static inline const Vec2D<float> BALL_POSITION = Vec2D<float>(200.0f, 100.0f);
+    static constexpr float BALL_RADIUS = 5.0f;
+
+    static constexpr float ROTATION_ACCELERATION = 15.0f; // Has to be stronger than gravity
+    static constexpr float ROTATION_SPEED = 8.0f;
+
+    static inline const Vec2D<float> TEXT_POSITION = Vec2D<float>(250.0f, 265.0f);
+    static constexpr int TEXT_SIZE = 50;
 };
 
 #endif // CREATIONS_ROTATING_BALL_HPP

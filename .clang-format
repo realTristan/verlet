@@ -1,0 +1,32 @@
+# The style of this project. Format everything with "make format"
+BasedOnStyle: Microsoft
+Standard: Latest
+ColumnLimit: 110
+IndentWidth: 4
+AccessModifierOffset: -4
+PointerAlignment: Right
+SortIncludes: Never
+IncludeBlocks: Preserve
+
+# Always use curly brackets, on their own lines
+InsertBraces: true
+BreakBeforeBraces: Allman
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: None
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakTemplateDeclarations: Yes
+
+# Space things out
+SeparateDefinitionBlocks: Always
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+InsertNewlineAtEOF: true
+IndentPPDirectives: None
+BinPackArguments: false
+BinPackParameters: false
+AlignTrailingComments: true
+LambdaBodyIndentation: OuterScope

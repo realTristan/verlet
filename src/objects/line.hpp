@@ -4,9 +4,12 @@
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
+#include <iterator>
 #include <math.h>
 
+#ifndef M_PI
 #define M_PI 3.14159265358979323846
+#endif
 
 class Line
 {
@@ -19,17 +22,12 @@ public:
     Color color = WHITE;
 
     // Constructor
-    Line(
-        Vec2D<float> start,
-        float length,
-        float angle,
-        int width = 1,
-        Color color = WHITE)
+    Line(Vec2D<float> start, float length, float angle, int width = 1, Color color = WHITE)
     {
         // Set the variables
         this->start = start;
         this->length = length;
-        this->angle = angle * M_PI / 180;
+        this->angle = angle * M_PI / HALF_TURN;
         this->width = width;
         this->color = color;
         this->end = this->calculate_end();
@@ -38,23 +36,42 @@ public:
     // Calculate the end of the line
     Vec2D<float> calculate_end()
     {
-        return Vec2D<float>(this->start.x + this->length, this->start.y + this->length * sin(this->angle));
+        float x = this->start.x + this->length * cos(this->angle);
+        float y = this->start.y + this->length * sin(this->angle);
+
+        return Vec2D<float>(x, y);
     }
 
     // Draw the line
     void draw(sf::RenderWindow *window)
     {
+        // Thicken steep lines sideways and flat lines upwards
+        Vec2D<float> size = this->end - this->start;
+        bool is_steep = fabs(size.y) > fabs(size.x);
+
         for (int i = 0; i < this->width; i++)
         {
-            sf::Vertex line[] = {
-                sf::Vertex(sf::Vector2f(this->start.x, this->start.y - i)),
-                sf::Vertex(sf::Vector2f(this->end.x, this->end.y - i))};
-            for (int i = 0; i < 2; i++)
-            {
-                line[i].color = Colors::to_sf(this->color);
-            }
-            window->draw(line, 2, sf::Lines);
+            Vec2D<float> offset = is_steep ? Vec2D<float>(i, 0) : Vec2D<float>(0, -i);
+            this->draw_thin_line(window, offset);
         }
+    }
+
+private:
+    static constexpr float HALF_TURN = 180.0f; // Degrees
+
+    // Draw a line that is one pixel wide
+    void draw_thin_line(sf::RenderWindow *window, Vec2D<float> offset)
+    {
+        sf::Color color = Colors::to_sf(this->color);
+        Vec2D<float> from = this->start + offset;
+        Vec2D<float> to = this->end + offset;
+
+        sf::Vertex vertices[] = {
+            sf::Vertex(sf::Vector2f(from.x, from.y), color),
+            sf::Vertex(sf::Vector2f(to.x, to.y), color),
+        };
+
+        window->draw(vertices, std::size(vertices), sf::Lines);
     }
 };
 
