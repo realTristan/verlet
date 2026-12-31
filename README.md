@@ -2,6 +2,8 @@
 
 Verlet is a physics engine built from scratch. It currently has Python (pygame) and C++ (SFML) implementations. The Python implementation can be found on my research GitHub account. (Simpson Computer Technologies Research)
 
+![The menu demo: balls and a soft body in a circle, next to a rope](.github/menu.webp)
+
 ### Lines of Code
 `3476`
 
@@ -19,11 +21,11 @@ cmake --build out --config Release --target run
 If SFML 2.6 isn't installed, then CMake downloads and builds SFML 2.6.2. SFML 3 has a different API, so it doesn't count. That takes a few minutes the first time.
 
 - **Windows**: Visual Studio 2022 or MinGW. For MinGW, add `-G "MinGW Makefiles"` to the first command.
-- **macOS**: `xcode-select --install`
+- **macOS**: `xcode-select --install`, then `brew install cmake`. Homebrew only has SFML 3, so CMake builds SFML 2.6.2 for you
 - **Linux**: `sudo apt install g++ cmake libsfml-dev`. Without `libsfml-dev`, SFML needs `libx11-dev libxrandr-dev libxcursor-dev libudev-dev libfreetype-dev libgl-dev` to build.
 
 ### Without CMake
-`make` builds and runs it too. On Linux it uses `libsfml-dev`. On Windows it uses the SFML v2.6.0 files in this repository, which only work with the same MinGW version that they were built with:
+`make` builds and runs it too, on Linux and Windows. On Linux it uses `libsfml-dev`. On Windows it uses the SFML v2.6.0 files in this repository, which only work with the same MinGW version that they were built with:
 - https://www.sfml-dev.org/files/SFML-2.6.0-windows-gcc-13.1.0-mingw-64-bit.zip
 - https://github.com/brechtsanders/winlibs_mingw/releases/download/13.1.0-16.0.5-11.0.0-msvcrt-r5/winlibs-x86_64-posix-seh-gcc-13.1.0-mingw-w64msvcrt-11.0.0-r5.7z
 
@@ -71,9 +73,12 @@ ctest --test-dir out -C Release
 All of the balls are drawn at once, instead of one at a time. The same machine doesn't have a graphics card, and there a frame with 2000 balls went from 144 ms to 7 ms.
 
 # Previews
-<img width="350" height="300" alt="Screenshot 2023-07-02 at 6 16 56 PM" src="https://github.com/realTristan/pyverlet/assets/75189508/1b873a68-162c-46ef-967f-6f6d1c39c3c1">
-<img width="430" height="300" alt="Screenshot 2023-07-01 at 8 13 59 PM" src="https://github.com/realTristan/pyverlet/assets/75189508/692cd07b-5900-4296-ba5d-9f71fff5aeec">
-<img width="782" alt="Screenshot 2023-07-03 at 1 25 23 PM" src="https://github.com/realTristan/pyverlet/assets/75189508/ff8fefe5-b300-4802-8538-9e714525e38c">
+<p>
+  <img src=".github/fluid.webp" width="400" alt="fluid: hundreds of balls in a circle">
+  <img src=".github/cloth.webp" width="400" alt="cloth: a hanging cloth that rips">
+  <img src=".github/soft-body.webp" width="400" alt="soft-body: a pile of soft circles and squares">
+  <img src=".github/rope.webp" width="400" alt="rope: a swinging rope, and one that holds balls">
+</p>
 
 
 
