@@ -11,7 +11,7 @@ endif
 # The demo to run, e.g. "make DEMO=fluid"
 DEMO ?=
 
-.PHONY: all compile link execute test benchmark
+.PHONY: all compile link execute test benchmark format lint
 
 all: compile link execute
 
@@ -31,3 +31,15 @@ test:
 benchmark:
 	$(CXX) -std=c++20 $(CXXFLAGS) $(SFML_INCLUDE) -I"src" tests/benchmark.cpp -o build/benchmark $(SFML_LIB) $(LDLIBS)
 	./build/benchmark
+
+# Every file that belongs to this project
+FILES = $(shell git ls-files --cached --others --exclude-standard "src/*.h" "src/*.hpp" "src/*.cpp" "tests/*.hpp" "tests/*.cpp")
+
+# Format everything, with the style in .clang-format
+format:
+	clang-format -i $(FILES)
+
+# Check the format, and look for missing curly brackets and common mistakes
+lint:
+	clang-format --dry-run -Werror $(FILES)
+	clang-tidy --quiet src/main.cpp tests/test.cpp tests/benchmark.cpp -- -std=c++20 $(SFML_INCLUDE) -I"src"

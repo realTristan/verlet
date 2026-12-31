@@ -1,0 +1,4 @@
+# Checks for missing curly brackets, among other things. Run it with "make lint"
+Checks: '-*,readability-braces-around-statements,readability-isolate-declaration,bugprone-*,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-reserved-identifier,-bugprone-implicit-widening-of-multiplication-result'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(src|tests)/'
