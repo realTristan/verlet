@@ -71,4 +71,4 @@ public:
     }
 };
 
-#endif // SCREEN_COLLIDER_HPP
+#endif // VERLET_BALL_SCREEN_COLLIDER_HPP

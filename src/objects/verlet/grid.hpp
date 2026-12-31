@@ -88,13 +88,7 @@ public:
 
     Grid(int width, int height, int cell_size = 100)
     {
-        this->width = width;
-        this->height = height;
-        this->cell_size = std::max(cell_size, 1);
-
-        this->columns = this->count_cells(width);
-        this->rows = this->count_cells(height);
-        this->reset();
+        this->resize(width, height, cell_size);
     }
 
     // The grid owns its cells, so it can't be copied
@@ -104,6 +98,17 @@ public:
     ~Grid()
     {
         this->delete_cells();
+    }
+
+    // Change the size. This also resets the grid
+    void resize(int width, int height, int cell_size)
+    {
+        this->width = width;
+        this->height = height;
+        this->cell_size = std::max(cell_size, 1);
+        this->columns = this->count_cells(width);
+        this->rows = this->count_cells(height);
+        this->reset();
     }
 
     // Reset the grid
@@ -204,6 +209,32 @@ public:
         }
     }
 
+    // Call a function with every pair of objects that might touch. Each pair comes up only
+    // once, so this is faster than finding the collisions of every object
+    template <typename F>
+    void for_each_pair(F function)
+    {
+        for (int row = 0; row < this->rows; row++)
+        {
+            for (int column = 0; column < this->columns; column++)
+            {
+                Cell<T> *cell = this->get_cell(column, row);
+
+                if (cell->objects.empty())
+                {
+                    continue;
+                }
+
+                // The other four neighbors do the pairs with this cell
+                this->for_each_pair_inside(cell, function);
+                this->for_each_pair_between(cell, column + 1, row, function);
+                this->for_each_pair_between(cell, column - 1, row + 1, function);
+                this->for_each_pair_between(cell, column, row + 1, function);
+                this->for_each_pair_between(cell, column + 1, row + 1, function);
+            }
+        }
+    }
+
     // Find all the collisions for each object in a cell
     void find_collisions(Cell<T> *current_cell)
     {
@@ -275,6 +306,36 @@ private:
     Cell<T> *get_cell(int column, int row)
     {
         return this->grid[row * this->columns + column];
+    }
+
+    template <typename F>
+    void for_each_pair_inside(Cell<T> *cell, F &function)
+    {
+        for (size_t i = 0; i < cell->objects.size(); i++)
+        {
+            for (size_t j = i + 1; j < cell->objects.size(); j++)
+            {
+                function(cell->objects[i], cell->objects[j]);
+            }
+        }
+    }
+
+    // The other cell doesn't have to be inside of the grid
+    template <typename F>
+    void for_each_pair_between(Cell<T> *cell, int other_column, int other_row, F &function)
+    {
+        if (other_column < 0 || other_column >= this->columns || other_row >= this->rows)
+        {
+            return;
+        }
+
+        for (T *other : this->get_cell(other_column, other_row)->objects)
+        {
+            for (T *obj : cell->objects)
+            {
+                function(obj, other);
+            }
+        }
     }
 
     // Collide an object with everything in a cell

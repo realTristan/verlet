@@ -15,6 +15,9 @@ public:
     float radius;
     int point_count;
 
+    // A pinned ball never moves by itself. Everything else gets pushed away from it
+    bool is_pinned = false;
+
     Cell<VerletBall> *grid_cell = nullptr;
 
     // Initialize the verlet object
@@ -43,7 +46,7 @@ public:
     }
 
     // Draw the object. The position is the center of the ball
-    void draw(sf::RenderWindow *window)
+    void draw(sf::RenderTarget *window)
     {
         sf::CircleShape circle(this->radius);
         circle.setOrigin(this->radius, this->radius);
@@ -118,6 +121,46 @@ public:
         this->draw(window);
     }
 
+    // Move the ball by its velocity and gravity, with a fixed time step
+    void fall(float time_step)
+    {
+        if (this->is_pinned)
+        {
+            this->stop();
+
+            return;
+        }
+
+        this->accelerate(GRAVITY);
+        this->update_position(time_step);
+    }
+
+    // Lose some speed. The amount is from 0 to 1
+    void slow_down(float amount)
+    {
+        this->current_position -= (this->current_position - this->prev_position) * amount;
+    }
+
+    // Lose all of the speed
+    void stop()
+    {
+        this->prev_position = this->current_position;
+        this->velocity.zero();
+        this->acceleration.zero();
+    }
+
+    // Get how much this ball has to move when it's pushed away from another one. They both
+    // move half of the way, unless one of them can't move
+    float get_push_share(const VerletBall *other_ball) const
+    {
+        if (this->is_pinned)
+        {
+            return 0.0f;
+        }
+
+        return other_ball->is_pinned ? 1.0f : 0.5f;
+    }
+
 private:
     // Move the ball by its velocity and gravity
     void fall()
@@ -134,9 +177,8 @@ private:
         Vec2D<float> direction = distance > 0.0f ? offset / distance : Vec2D<float>(1.0f, 0.0f);
         float overlap = touching_distance - distance;
 
-        // Each ball moves half of the way
-        this->current_position += direction * 0.5f * overlap;
-        other_ball->current_position -= direction * 0.5f * overlap;
+        this->current_position += direction * this->get_push_share(other_ball) * overlap;
+        other_ball->current_position -= direction * other_ball->get_push_share(this) * overlap;
     }
 };
 
