@@ -45,7 +45,18 @@ public:
             // Update the window
             window->display();
         }
+
+        // Clean up
+        delete line;
+        delete window;
     }
 };
+
+// These are different for every file
+#undef LINE_START_VECTOR
+#undef LINE_LENGTH
+#undef LINE_ANGLE
+#undef LINE_WIDTH
+#undef LINE_COLOR
 
 #endif

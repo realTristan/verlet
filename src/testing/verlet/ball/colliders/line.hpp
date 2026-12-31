@@ -63,6 +63,7 @@ public:
         {
             Events::check_close(window);
             Utils::draw_background(window);
+            Utils::spawn_verlet_balls(&balls);
 
             // Add a ball on button click
             Utils::add_verlet_ball_on_click(
@@ -77,21 +78,42 @@ public:
             // Draw the line collider
             line_collider->draw(window);
 
-            // Draw and update the balls
+            // Update the balls
             for (int i = 0; i < SUBSTEPS; i++)
             {
-                for (int j = 0; j < balls.size(); j++)
+                for (size_t j = 0; j < balls.size(); j++)
                 {
-                    balls[j]->draw(window);
-                    balls[j]->update(window, &balls);
+                    balls[j]->step(&balls);
                     line_collider->apply(balls[j]);
                 }
             }
 
+            // Draw the balls
+            Utils::draw_verlet_balls(window, &balls);
+
             // Update the window
             window->display();
         }
+
+        // Clean up
+        Utils::delete_verlet_balls(&balls);
+        delete line_collider;
+        delete limiter;
+        delete window;
     }
 };
+
+// These are different for every file
+#undef LINE_COLLIDER_POSITION
+#undef LINE_COLLIDER_LENGTH
+#undef LINE_COLLIDER_ANGLE
+#undef LINE_COLLIDER_WIDTH
+#undef LINE_COLLIDER_COLOR
+#undef VERLET_BALL_COUNT
+#undef VERLET_BALL_POSITION
+#undef VERLET_BALL_RADIUS
+#undef VERLET_BALL_ADD_INTERVAL
+#undef VERLET_BALL_OFFSET
+#undef VERLET_BALL_RANDOM_COLOR
 
 #endif // TESTING_VERLET_BALL_COLLIDERS_LINE_HPP

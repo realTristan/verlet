@@ -11,32 +11,54 @@
 #include <creations/rotating_ball.hpp>
 #include <creations/fluid.hpp>
 
-int main()
+#include <iostream>
+#include <string>
+
+struct Demo
 {
-    ///////////////////
-    //    TESTING    //
-    ///////////////////
+    std::string name;
+    void (*start)();
+};
 
-    // LineTesting::start();
-    // VerletBallTesting::start();
-    // OpenCircleColliderTesting::start();
-    // ClosedCircleColliderTesting::start();
-    // MenuTesting::start(); // fix button sensitivity
-    // LineColliderTesting::start();
-    // ScreenColliderTesting::start();
+// Run with the name of a demo, e.g. "main fluid". Without a name, the first one is started
+int main(int argc, char **argv)
+{
+    const Demo demos[] = {
+        ///////////////////
+        //   CREATIONS   //
+        ///////////////////
+        {"circles", FieldOfCirclesCreation::start},
+        {"fluid", FluidCreation::start},
+        {"rotating", RotatingBallCreation::start},
 
-    //////////////////////
-    //    CREATIONS    //
-    /////////////////////
-    // RotatingBallCreation::start(); // fix
-    FieldOfCirclesCreation::start();
-    // FluidCreation::start();
+        ///////////////////
+        //    TESTING    //
+        ///////////////////
+        {"line", LineTesting::start},
+        {"ball", VerletBallTesting::start},
+        {"open-circle", OpenCircleColliderTesting::start},
+        {"closed-circle", ClosedCircleColliderTesting::start},
+        {"line-collider", LineColliderTesting::start},
+        {"screen-collider", ScreenColliderTesting::start},
+        {"menu", MenuTesting::start},
+        {"grid", GridTesting::start}};
 
-    ////////////////////
-    //    NEED FIX    //
-    ////////////////////
+    std::string name = argc > 1 ? argv[1] : demos[0].name;
+    for (const Demo &demo : demos)
+    {
+        if (demo.name == name)
+        {
+            demo.start();
+            return 0;
+        }
+    }
 
-    // GridTesting::start(); // Fix checking for the collisions around a cell
-    
-    return 0;
+    std::cerr << "Unknown demo: " << name << std::endl
+              << "The demos are:";
+    for (const Demo &demo : demos)
+    {
+        std::cerr << " " << demo.name;
+    }
+    std::cerr << std::endl;
+    return 1;
 }

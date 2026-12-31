@@ -13,7 +13,7 @@
 #include <vector>
 
 #define CIRCLE_COLLIDER_POSITION Vec2D<float>(400.0f, 300.0f)
-#define CIRCLE_COLLIDER_RADIUS 300.0f
+#define CIRCLE_COLLIDER_RADIUS 295.0f
 #define CIRCLE_COLLIDER_THICKNESS 2
 #define CIRCLE_COLLIDER_COLOR WHITE
 
@@ -82,6 +82,7 @@ public:
         {
             Events::check_close(window);
             Utils::draw_background(window);
+            Utils::spawn_verlet_balls(&balls);
 
             // Draw the menu
             menu->draw(window);
@@ -118,21 +119,20 @@ public:
                 line_collider->draw(window);
             }
 
-            // Draw and update the balls
+            // Update the balls
             for (int i = 0; i < SUBSTEPS; i++)
             {
-                for (int j = 0; j < balls.size(); j++)
+                for (size_t j = 0; j < balls.size(); j++)
                 {
-                    balls[j]->draw(window);
-                    balls[j]->update(window, &balls);
+                    balls[j]->step(&balls);
 
-                    // Draw the circle collider
+                    // Apply the circle collider
                     if (show_circle_collider)
                     {
                         circle_collider->apply(balls[j]);
                     }
 
-                    // Draw the line collider
+                    // Apply the line collider
                     if (show_line_collider)
                     {
                         line_collider->apply(balls[j]);
@@ -140,10 +140,38 @@ public:
                 }
             }
 
+            // Draw the balls
+            Utils::draw_verlet_balls(window, &balls);
+
             // Update the window
             window->display();
         }
+
+        // Clean up
+        Utils::delete_verlet_balls(&balls);
+        delete circle_collider;
+        delete line_collider;
+        delete limiter;
+        delete menu;
+        delete window;
     }
 };
+
+// These are different for every file
+#undef CIRCLE_COLLIDER_POSITION
+#undef CIRCLE_COLLIDER_RADIUS
+#undef CIRCLE_COLLIDER_THICKNESS
+#undef CIRCLE_COLLIDER_COLOR
+#undef LINE_COLLIDER_POSITION
+#undef LINE_COLLIDER_LENGTH
+#undef LINE_COLLIDER_ANGLE
+#undef LINE_COLLIDER_WIDTH
+#undef LINE_COLLIDER_COLOR
+#undef VERLET_BALL_COUNT
+#undef VERLET_BALL_POSITION
+#undef VERLET_BALL_RADIUS
+#undef VERLET_BALL_ADD_INTERVAL
+#undef VERLET_BALL_OFFSET
+#undef VERLET_BALL_RANDOM_COLOR
 
 #endif

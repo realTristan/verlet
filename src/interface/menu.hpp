@@ -29,6 +29,15 @@ public:
         );
     }
 
+    // The menu owns its buttons, so it can't be copied
+    Menu(const Menu &) = delete;
+    Menu &operator=(const Menu &) = delete;
+
+    ~Menu() {
+        delete this->line_collider_button;
+        delete this->circle_collider_button;
+    }
+
     // Draw the menu
     void draw(sf::RenderWindow *window) {
         this->circle_collider_button->draw(window);

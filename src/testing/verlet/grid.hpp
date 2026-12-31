@@ -5,6 +5,7 @@
 #include <objects/verlet/ball/colliders/line.hpp>
 #include <objects/verlet/ball/ball.hpp>
 #include <objects/verlet/grid.hpp>
+#include <objects/limiter.hpp>
 #include <testing/events.hpp>
 #include <testing/config.hpp>
 #include <testing/utils.hpp>
@@ -12,7 +13,7 @@
 #include <vector>
 
 #define CIRCLE_COLLIDER_POSITION Vec2D<float>(400.0f, 300.0f)
-#define CIRCLE_COLLIDER_RADIUS 300.0f
+#define CIRCLE_COLLIDER_RADIUS 295.0f
 #define CIRCLE_COLLIDER_THICKNESS 2
 #define CIRCLE_COLLIDER_COLOR WHITE
 
@@ -28,6 +29,8 @@
 #define VERLET_BALL_ADD_INTERVAL 100 // 100ms
 #define VERLET_BALL_OFFSET Vec2D<float>(0.0f, 0.0f)
 #define VERLET_BALL_RANDOM_COLOR true
+
+#define GRID_CELL_SIZE 16 // Twice the ball diameter
 
 typedef std::vector<VerletBall *> VerletBallVector;
 
@@ -68,7 +71,7 @@ public:
         };
 
         // Initialize a new grid
-        Grid<VerletBall> *grid = new Grid<VerletBall>(WINDOW_WIDTH, WINDOW_HEIGHT);
+        Grid<VerletBall> *grid = new Grid<VerletBall>(WINDOW_WIDTH, WINDOW_HEIGHT, GRID_CELL_SIZE);
         grid->fill(balls);
 
         // Create a new limiter
@@ -101,14 +104,13 @@ public:
             circle_collider->draw(window);
             line_collider->draw(window);
 
-            // Draw and update the balls
+            // Update the balls
             for (int i = 0; i < SUBSTEPS; i++)
             {
-                for (int j = 0; j < balls.size(); j++)
+                for (size_t j = 0; j < balls.size(); j++)
                 {
-                    // Draw and update the ball
-                    balls[j]->draw(window);
-                    balls[j]->update_with_grid(window, grid);
+                    // Update the ball
+                    balls[j]->step_with_grid(grid);
 
                     // Apply collisions
                     circle_collider->apply(balls[j]);
@@ -116,10 +118,39 @@ public:
                 }
             }
 
+            // Draw the balls
+            Utils::draw_verlet_balls(window, &balls);
+
             // Update the window
             window->display();
         }
+
+        // Clean up
+        delete grid;
+        Utils::delete_verlet_balls(&balls);
+        delete circle_collider;
+        delete line_collider;
+        delete limiter;
+        delete window;
     }
 };
+
+// These are different for every file
+#undef CIRCLE_COLLIDER_POSITION
+#undef CIRCLE_COLLIDER_RADIUS
+#undef CIRCLE_COLLIDER_THICKNESS
+#undef CIRCLE_COLLIDER_COLOR
+#undef LINE_COLLIDER_POSITION
+#undef LINE_COLLIDER_LENGTH
+#undef LINE_COLLIDER_ANGLE
+#undef LINE_COLLIDER_WIDTH
+#undef LINE_COLLIDER_COLOR
+#undef VERLET_BALL_COUNT
+#undef VERLET_BALL_POSITION
+#undef VERLET_BALL_RADIUS
+#undef VERLET_BALL_ADD_INTERVAL
+#undef VERLET_BALL_OFFSET
+#undef VERLET_BALL_RANDOM_COLOR
+#undef GRID_CELL_SIZE
 
 #endif // TESTING_VERLET_GRID_HPP

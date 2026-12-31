@@ -5,6 +5,7 @@
 #include <physics/vector2d.h>
 #include <SFML/Graphics.hpp>
 #include <utils/colors.hpp>
+#include <string>
 #include <vector>
 
 template <typename T>
@@ -31,6 +32,18 @@ public:
         this->button_color = button_color;
     }
 
+    // The list owns its buttons, so it can't be copied
+    ButtonList(const ButtonList &) = delete;
+    ButtonList &operator=(const ButtonList &) = delete;
+
+    ~ButtonList()
+    {
+        for (Button *button : this->buttons)
+        {
+            delete button;
+        }
+    }
+
     // Draw the list of buttons
     void draw(sf::RenderWindow *window, Items items)
     {
@@ -41,22 +54,34 @@ public:
             Vec2D<float> position = Vec2D<float>(
                 this->position.x, this->position.y + i * this->button_height);
 
-            // Create the button
-            Button *button = new Button(
-                std::to_string(item),
-                position,
-                this->button_width,
-                this->button_height,
-                this->button_color);
+            // Create the button, or reuse the one from the last frame
+            std::string text = std::to_string(item);
+            if (i < (int)this->buttons.size())
+            {
+                this->buttons[i]->set_text(text);
+            }
+            else
+            {
+                this->buttons.push_back(new Button(
+                    text,
+                    position,
+                    this->button_width,
+                    this->button_height,
+                    this->button_color));
+            }
 
             // Draw the button
-            button->draw(window);
-
-            // Add the button to the list of buttons
-            buttons.push_back(button);
+            this->buttons[i]->draw(window);
 
             // Increment the index
             i++;
+        }
+
+        // Delete the buttons of the items that were removed
+        while ((int)this->buttons.size() > i)
+        {
+            delete this->buttons.back();
+            this->buttons.pop_back();
         }
     }
 
